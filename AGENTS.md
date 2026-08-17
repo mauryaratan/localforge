@@ -25,7 +25,12 @@ app/
   (tools)/[tool-name]/
     layout.tsx
     page.tsx
+  v1/[feature]/[operation]/route.ts
+  mcp/route.ts
+  openapi.json/route.ts
 lib/
+  api/[feature]/
+  api/shared/
 tests/
 components/ui/
 ```
@@ -40,6 +45,10 @@ components/ui/
 - Prefer existing helpers like `getStorageValue`, `setStorageValue`, `cn`.
 - Tailwind utilities first. Avoid new CSS files or inline styles unless editing shared theme/global styling.
 - Use TypeScript types/interfaces for shaped data.
+- API routes are thin HTTP adapters over `lib/api/[feature]` services.
+- REST and MCP must call the same service functions; never call one transport from the other.
+- Public file operations use bounded multipart REST uploads or bounded MCP base64 inputs. Do not add remote URL fetching without an SSRF design review.
+- API errors use the shared RFC 9457-style problem response and include `X-Request-Id`.
 
 ## Coding style
 
@@ -139,3 +148,5 @@ When adding a tool:
 - Tool routes already follow a shared card-based pattern; match it unless the tool needs a different layout.
 - Keep logic out of React components when it can live in `/lib`.
 - Put heavy browser/WASM processing in a route-local module worker; lazy-load it after user action and transfer `ArrayBuffer` inputs instead of copying or persisting them.
+- Server PDF/media routes require the Node.js runtime. Keep native packages in `serverExternalPackages` and production dependencies.
+- `/openapi.json` is the public REST contract; `/mcp` is the stateless Streamable HTTP endpoint.

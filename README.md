@@ -1,13 +1,13 @@
 # LocalForge
 
-Privacy-first developer utilities that run entirely in your browser. Your data never leaves your device.
+Privacy-first developer utilities. Interactive tools process data entirely in your browser; the opt-in API processes uploaded files in memory without retaining them.
 
 ## Features
 
-- **100% Private** — No server uploads, no tracking. Everything runs locally in your browser
+- **Private by Default** — Interactive tools run locally with no server upload
 - **Works Offline** — Install as a PWA and use anywhere, even without internet
 - **Lightning Fast** — No network latency, instant results with WebAssembly-powered processing
-- **20+ Tools** — All the utilities developers need, in one place
+- **32 Tools** — Focused utilities for text, data, documents, images, and web assets
 
 ## Available Tools
 
@@ -43,6 +43,42 @@ pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) to view the app.
+
+## API and MCP
+
+LocalForge exposes four server-side operations for workflows where an agent or application needs a deterministic file artifact:
+
+| REST endpoint | MCP tool | Result |
+|---|---|---|
+| `POST /v1/pdfs/inspect` | `inspect_pdf` | PDF classification and 1-based pages requiring OCR |
+| `POST /v1/pdfs/to-markdown` | `extract_pdf_markdown` | Markdown plus extraction and layout metadata |
+| `POST /v1/images/optimize` | `optimize_image` | Resized and optimized AVIF, JPEG, PNG, or WebP |
+| `POST /v1/web-assets/favicon-bundle` | `generate_web_asset_bundle` | ZIP containing favicons, PWA icons, manifest, and HTML tags |
+
+The REST API accepts `multipart/form-data` uploads:
+
+```bash
+curl -F file=@document.pdf http://localhost:3000/v1/pdfs/inspect
+curl -F file=@document.pdf -F pages=1,3,5-8 http://localhost:3000/v1/pdfs/to-markdown
+curl -F file=@photo.png -F format=webp -F width=1200 \
+  http://localhost:3000/v1/images/optimize --output photo.webp
+curl -F file=@logo.png -F name=LocalForge \
+  http://localhost:3000/v1/web-assets/favicon-bundle --output favicons.zip
+```
+
+OpenAPI 3.1 discovery is available at `GET /openapi.json`. The remote MCP endpoint uses Streamable HTTP at `/mcp`:
+
+```json
+{
+  "mcpServers": {
+    "localforge": {
+      "url": "http://localhost:3000/mcp"
+    }
+  }
+}
+```
+
+PDF extraction handles native text and reports scanned pages for downstream OCR; it does not run OCR itself. API and MCP file inputs are size-limited, processed in memory, and not persisted.
 
 ### Build for Production
 
