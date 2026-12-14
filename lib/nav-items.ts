@@ -26,6 +26,7 @@ import {
   ReactIcon,
   SourceCodeIcon,
   StarIcon,
+  Table01Icon,
   TextAlignLeftIcon,
   TextIcon,
   TextWrapIcon,
@@ -128,6 +129,11 @@ export const navItems: NavItem[] = [
     title: "JSON / CSV",
     href: "/json-csv",
     icon: GridTableIcon,
+  },
+  {
+    title: "CSV to Markdown",
+    href: "/csv-to-markdown",
+    icon: Table01Icon,
   },
   {
     title: "CSV File Splitter",
