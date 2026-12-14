@@ -124,61 +124,84 @@ const escapeCsvValue = (value: unknown, delimiter: string): string => {
   return stringValue;
 };
 
+const readQuotedField = (
+  csv: string,
+  start: number,
+  delimiter: string,
+  strict: boolean
+) => {
+  let end = csv.indexOf('"', start);
+  while (end !== -1 && csv[end + 1] === '"') {
+    end = csv.indexOf('"', end + 2);
+  }
+  if (end === -1) {
+    if (strict) {
+      throw new Error("Missing closing quote in CSV field.");
+    }
+    end = csv.length;
+  }
+  const next = csv[end + 1];
+  if (strict && next && next !== delimiter && next !== "\r" && next !== "\n") {
+    throw new Error(
+      "Expected a delimiter or line break after a closing quote."
+    );
+  }
+  return { value: csv.slice(start, end).replaceAll('""', '"'), end };
+};
+
+const isBlankRecord = (record: string, delimiter: string) =>
+  !(record.trim() || record.includes(delimiter));
+
 /**
  * Parses CSV into rows while preserving quoted line breaks.
  */
-const parseCsvRows = (csvString: string, delimiter: string): string[][] => {
-  const rows: string[][] = [];
+export function* readCsvRows(
+  csvString: string,
+  delimiter: string,
+  { strict = false, skipBlankLines = false } = {}
+): Generator<string[], void> {
   let row: string[] = [];
   let current = "";
-  let inQuotes = false;
+  let rowStart = 0;
   let i = 0;
 
-  while (i < csvString.length) {
+  while (i <= csvString.length) {
     const char = csvString[i];
-    const nextChar = csvString[i + 1];
-
-    if (inQuotes) {
-      if (char === '"' && nextChar === '"') {
-        current += '"';
-        i += 2;
-      } else if (char === '"') {
-        inQuotes = false;
-        i++;
-      } else {
-        current += char;
-        i++;
-      }
-      continue;
-    }
 
     if (char === '"') {
-      inQuotes = true;
-      i++;
+      if (strict && current) {
+        throw new Error("A quoted field must start with a double quote.");
+      }
+      const field = readQuotedField(csvString, i + 1, delimiter, strict);
+      current += field.value;
+      i = Math.min(field.end + 1, csvString.length);
     } else if (char === delimiter) {
       row.push(current);
       current = "";
       i++;
-    } else if (char === "\r" || char === "\n") {
-      row.push(current);
-      rows.push(row);
+    } else if (char === "\r" || char === "\n" || char === undefined) {
+      if (
+        !(
+          skipBlankLines &&
+          isBlankRecord(csvString.slice(rowStart, i), delimiter)
+        )
+      ) {
+        row.push(current);
+        yield row;
+      }
       row = [];
       current = "";
-      if (char === "\r" && nextChar === "\n") {
-        i++;
-      }
-      i++;
+      i += csvString.startsWith("\r\n", i) ? 2 : 1;
+      rowStart = i;
     } else {
       current += char;
       i++;
     }
   }
+}
 
-  row.push(current);
-  rows.push(row);
-
-  return rows;
-};
+const parseCsvRows = (csvString: string, delimiter: string): string[][] =>
+  Array.from(readCsvRows(csvString, delimiter));
 
 /**
  * Converts JSON array of objects to CSV
@@ -397,7 +420,10 @@ export const detectDelimiter = (csvString: string): string => {
   let detected = ",";
 
   for (const delimiter of delimiters) {
-    const count = Math.max(parseCsvRows(csvString, delimiter)[0].length - 1, 0);
+    const firstRow = readCsvRows(csvString, delimiter, {
+      skipBlankLines: true,
+    }).next().value;
+    const count = firstRow ? firstRow.length - 1 : 0;
     if (count > maxCount) {
       maxCount = count;
       detected = delimiter;

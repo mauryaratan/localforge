@@ -130,7 +130,7 @@ When adding a tool:
 - Run `pnpm test` when change scope warrants it.
 - Run `pnpm lint` before finishing when code changed.
 - Use `pnpm build` for route/metadata/Next.js changes when feasible.
-- Note that `pnpm lint` uses Biome with `--write`; inspect resulting diff.
+- `pnpm lint` checks only. Use `pnpm format <paths>` for targeted fixes. If global Biome rejects `useSortedClasses`, put a compatible Biome on PATH for the repo's Ultracite via `pnpm --package=@biomejs/biome@2.4.15 dlx -c 'pnpm lint'`.
 
 ## Existing patterns
 
@@ -138,4 +138,5 @@ When adding a tool:
 - UI primitives live in `components/ui/`.
 - Tool routes already follow a shared card-based pattern; match it unless the tool needs a different layout.
 - Keep logic out of React components when it can live in `/lib`.
+- For CSV conversions, reuse `readCsvRows` and `detectDelimiter` from `lib/json-csv.ts` to preserve quoted fields and embedded line breaks.
 - Put heavy browser/WASM processing in a route-local module worker; lazy-load it after user action and transfer `ArrayBuffer` inputs instead of copying or persisting them.
