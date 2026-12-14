@@ -68,12 +68,15 @@ const registerStorageFlushListeners = (): void => {
 
 /**
  * Safely read from localStorage with SSR support and error handling.
- * Use as lazy initializer: useState(() => getStorageValue(key))
- * This avoids running localStorage.getItem on every render.
+ * Include pending edits when a tool remounts before its debounce fires.
  */
 export const getStorageValue = (key: string, fallback = ""): string => {
   if (typeof window === "undefined") {
     return fallback;
+  }
+  const pending = pendingStorageWrites.get(key);
+  if (pending) {
+    return pending.value || fallback;
   }
   try {
     return localStorage.getItem(key) ?? fallback;
@@ -86,8 +89,14 @@ export const getStorageValue = (key: string, fallback = ""): string => {
  * Safely write to localStorage with error handling.
  * Handles quota exceeded and private browsing errors.
  */
-export const setStorageValue = (key: string, value: string): boolean =>
-  writeStorageValue(key, value);
+export const setStorageValue = (key: string, value: string): boolean => {
+  const pending = pendingStorageWrites.get(key);
+  if (pending) {
+    clearTimeout(pending.timeoutId);
+    pendingStorageWrites.delete(key);
+  }
+  return writeStorageValue(key, value);
+};
 
 /**
  * Debounce localStorage writes so typing-heavy tools avoid synchronous writes

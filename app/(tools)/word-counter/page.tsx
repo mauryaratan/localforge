@@ -19,7 +19,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 import {
   exampleTexts,
   formatTime,
@@ -36,7 +36,7 @@ const WordCounterPage = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const savedInput = localStorage.getItem(STORAGE_KEY);
+    const savedInput = getStorageValue(STORAGE_KEY);
     if (savedInput) {
       setInput(savedInput);
     }

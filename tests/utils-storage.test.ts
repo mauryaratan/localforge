@@ -90,6 +90,21 @@ describe("scheduleStorageValue", () => {
     expect(localStorage.getItem("devtools:test")).toBe("pending");
   });
 
+  it("reads edits and clears immediately across fast tool switches", () => {
+    setStorageValue("draft", "old");
+    scheduleStorageValue("draft", "new");
+    expect(getStorageValue("draft")).toBe("new");
+    scheduleStorageValue("draft", "");
+    expect(getStorageValue("draft", "default")).toBe("default");
+  });
+
+  it("does not let an older pending edit undo an immediate write", () => {
+    scheduleStorageValue("draft", "old");
+    setStorageValue("draft", "new");
+    vi.advanceTimersByTime(300);
+    expect(getStorageValue("draft")).toBe("new");
+  });
+
   it("reads fallback when localStorage is empty", () => {
     expect(getStorageValue("devtools:missing", "fallback")).toBe("fallback");
   });

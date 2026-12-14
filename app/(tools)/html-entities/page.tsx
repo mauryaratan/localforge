@@ -25,7 +25,7 @@ import {
   type EncodingMode,
   encodeHTMLEntities,
 } from "@/lib/html-entities";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY = "devtools:html-entities:input";
 
@@ -42,7 +42,7 @@ const HTMLEntitiesPage = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = getStorageValue(STORAGE_KEY);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);

@@ -56,7 +56,7 @@ import {
   textToAscii,
   WIDTH_PRESETS,
 } from "@/lib/ascii-art";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const IMAGE_STORAGE_KEY = "devtools:ascii-art:image-options";
 const TEXT_STORAGE_KEY = "devtools:ascii-art:text";
@@ -119,17 +119,17 @@ const AsciiArtPage = () => {
 
   // Load from localStorage
   useEffect(() => {
-    const savedTab = localStorage.getItem(TAB_STORAGE_KEY);
+    const savedTab = getStorageValue(TAB_STORAGE_KEY);
     if (savedTab === "text" || savedTab === "image") {
       setActiveTab(savedTab);
     }
 
-    const savedText = localStorage.getItem(TEXT_STORAGE_KEY);
+    const savedText = getStorageValue(TEXT_STORAGE_KEY);
     if (savedText) {
       setTextInput(savedText);
     }
 
-    const savedImageOptions = localStorage.getItem(IMAGE_STORAGE_KEY);
+    const savedImageOptions = getStorageValue(IMAGE_STORAGE_KEY);
     if (savedImageOptions) {
       try {
         const parsed = JSON.parse(savedImageOptions);

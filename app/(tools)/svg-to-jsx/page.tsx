@@ -29,7 +29,7 @@ import {
   type OutputFormat,
   sanitizeSvgForPreview,
 } from "@/lib/svg-jsx";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY = "devtools:svg-to-jsx:input";
 
@@ -55,7 +55,7 @@ const SvgToJsxPage = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = getStorageValue(STORAGE_KEY);
     if (saved) {
       setInput(saved);
     }

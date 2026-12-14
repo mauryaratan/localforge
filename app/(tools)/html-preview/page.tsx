@@ -52,7 +52,7 @@ import {
   validateHtml,
   viewportPresets,
 } from "@/lib/html-preview";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY_INPUT = "devtools:html-preview:input";
 const STORAGE_KEY_VIEWPORT = "devtools:html-preview:viewport";
@@ -70,8 +70,8 @@ const HtmlPreviewPage = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const savedInput = localStorage.getItem(STORAGE_KEY_INPUT);
-    const savedViewport = localStorage.getItem(STORAGE_KEY_VIEWPORT);
+    const savedInput = getStorageValue(STORAGE_KEY_INPUT);
+    const savedViewport = getStorageValue(STORAGE_KEY_VIEWPORT);
 
     if (savedInput) {
       setInput(savedInput);

@@ -25,7 +25,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { cn } from "@/lib/utils";
+import { cn, getStorageValue, setStorageValue } from "@/lib/utils";
 
 const SIDEBAR_STORAGE_KEY = "sidebar_state";
 const SIDEBAR_WIDTH = "16rem";
@@ -72,13 +72,12 @@ function SidebarProvider({
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(() => {
-    if (typeof window === "undefined") {
-      return defaultOpen;
-    }
-    const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY);
-    return stored === null ? defaultOpen : stored === "true";
-  });
+  const [_open, _setOpen] = React.useState(defaultOpen);
+  React.useEffect(() => {
+    _setOpen(
+      getStorageValue(SIDEBAR_STORAGE_KEY, String(defaultOpen)) === "true"
+    );
+  }, [defaultOpen]);
   const open = openProp ?? _open;
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
@@ -90,7 +89,7 @@ function SidebarProvider({
       }
 
       // Persist to localStorage
-      localStorage.setItem(SIDEBAR_STORAGE_KEY, String(openState));
+      setStorageValue(SIDEBAR_STORAGE_KEY, String(openState));
     },
     [setOpenProp, open]
   );
