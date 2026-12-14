@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 import {
+  formatUuid,
   type GeneratedId,
   generateIds,
   getFormatInfo,
@@ -36,26 +37,12 @@ interface StoredSettings {
   withHyphens: boolean;
 }
 
-const _defaultSettings: StoredSettings = {
-  format: "uuid-v4",
-  count: 1,
-  style: "lowercase",
-  withHyphens: true,
-};
-
-const applyUuidStyle = (value: string, style: UuidStyle) => {
-  if (style === "uppercase") {
-    return value.toUpperCase();
-  }
-  return value.toLowerCase();
-};
-
 const UuidGeneratorPage = () => {
   const [format, setFormat] = useState<IdFormat>("uuid-v4");
   const [count, setCount] = useState(1);
   const [style, setStyle] = useState<UuidStyle>("lowercase");
   const [withHyphens, setWithHyphens] = useState(true);
-  const [generatedIds, setGeneratedIds] = useState<GeneratedId[]>([]);
+  const [rawIds, setRawIds] = useState<GeneratedId[]>([]);
   const [parseInput, setParseInput] = useState("");
   const [parsedResult, setParsedResult] = useState<ParsedId | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
@@ -66,10 +53,20 @@ const UuidGeneratorPage = () => {
     if (saved) {
       try {
         const settings: StoredSettings = JSON.parse(saved);
-        setFormat(settings.format);
-        setCount(settings.count);
-        setStyle(settings.style);
-        setWithHyphens(settings.withHyphens);
+        if (["uuid-v4", "uuid-v7", "ulid"].includes(settings.format)) {
+          setFormat(settings.format);
+        }
+        if (
+          Number.isInteger(settings.count) &&
+          settings.count >= 1 &&
+          settings.count <= 50
+        ) {
+          setCount(settings.count);
+        }
+        if (settings.style === "uppercase") {
+          setStyle(settings.style);
+        }
+        setWithHyphens(settings.withHyphens !== false);
       } catch {
         // Invalid JSON, use defaults
       }
@@ -87,74 +84,28 @@ const UuidGeneratorPage = () => {
   }, [format, count, style, withHyphens, isHydrated]);
 
   const handleGenerate = useCallback(() => {
-    const ids = generateIds(format, count, style);
-    setGeneratedIds(ids);
-  }, [count, format, style]);
+    setRawIds(generateIds(format, count));
+  }, [count, format]);
 
-  // Generate initial IDs
   useEffect(() => {
-    if (!isHydrated) {
-      return;
+    if (isHydrated) {
+      handleGenerate();
     }
-    handleGenerate();
   }, [isHydrated, handleGenerate]);
 
-  const handleFormatChange = (newFormat: IdFormat) => {
-    setFormat(newFormat);
-    // Generate new IDs immediately when format changes
-    const ids = generateIds(newFormat, count, style);
-    setGeneratedIds(ids);
-  };
+  const generatedIds = rawIds.map((id) => {
+    if (id.format === "ulid") {
+      return id;
+    }
+    const value = formatUuid(id.value, withHyphens);
+    return {
+      ...id,
+      value: style === "uppercase" ? value.toUpperCase() : value,
+    };
+  });
 
   const handleCountChange = (value: number | readonly number[]) => {
-    const newCount = Array.isArray(value) ? value[0] : value;
-    setCount(newCount);
-  };
-
-  const handleStyleChange = (newStyle: UuidStyle) => {
-    setStyle(newStyle);
-    // Re-apply style to existing IDs
-    setGeneratedIds((prev) =>
-      prev.map((id) => {
-        if (id.format === "ulid") {
-          return id;
-        }
-
-        return {
-          ...id,
-          value: applyUuidStyle(id.value, newStyle),
-        };
-      })
-    );
-  };
-
-  const handleHyphensChange = (checked: boolean) => {
-    setWithHyphens(checked);
-    // Re-apply format to existing UUIDs
-    setGeneratedIds((prev) =>
-      prev.map((id) => {
-        if (id.format === "ulid") {
-          return id;
-        }
-        const clean = id.value.replace(/-/g, "");
-        const formatted = checked
-          ? [
-              clean.slice(0, 8),
-              clean.slice(8, 12),
-              clean.slice(12, 16),
-              clean.slice(16, 20),
-              clean.slice(20, 32),
-            ].join("-")
-          : clean;
-        return {
-          ...id,
-          value:
-            style === "uppercase"
-              ? formatted.toUpperCase()
-              : formatted.toLowerCase(),
-        };
-      })
-    );
+    setCount(typeof value === "number" ? value : value[0]);
   };
 
   const handleCopy = async (text: string) => {
@@ -172,7 +123,7 @@ const UuidGeneratorPage = () => {
   };
 
   const handleClear = () => {
-    setGeneratedIds([]);
+    setRawIds([]);
   };
 
   const handleParseInputChange = (value: string) => {
@@ -208,7 +159,7 @@ const UuidGeneratorPage = () => {
               aria-label="UUID v4 format"
               aria-pressed={format === "uuid-v4"}
               className="cursor-pointer px-3"
-              onClick={() => handleFormatChange("uuid-v4")}
+              onClick={() => setFormat("uuid-v4")}
               pressed={format === "uuid-v4"}
               value="uuid-v4"
             >
@@ -218,7 +169,7 @@ const UuidGeneratorPage = () => {
               aria-label="UUID v7 format"
               aria-pressed={format === "uuid-v7"}
               className="cursor-pointer px-3"
-              onClick={() => handleFormatChange("uuid-v7")}
+              onClick={() => setFormat("uuid-v7")}
               pressed={format === "uuid-v7"}
               value="uuid-v7"
             >
@@ -228,7 +179,7 @@ const UuidGeneratorPage = () => {
               aria-label="ULID format"
               aria-pressed={format === "ulid"}
               className="cursor-pointer px-3"
-              onClick={() => handleFormatChange("ulid")}
+              onClick={() => setFormat("ulid")}
               pressed={format === "ulid"}
               value="ulid"
             >
@@ -269,7 +220,7 @@ const UuidGeneratorPage = () => {
                   aria-label="Lowercase"
                   aria-pressed={style === "lowercase"}
                   className="cursor-pointer px-3"
-                  onClick={() => handleStyleChange("lowercase")}
+                  onClick={() => setStyle("lowercase")}
                   pressed={style === "lowercase"}
                   value="lowercase"
                 >
@@ -279,7 +230,7 @@ const UuidGeneratorPage = () => {
                   aria-label="Uppercase"
                   aria-pressed={style === "uppercase"}
                   className="cursor-pointer px-3"
-                  onClick={() => handleStyleChange("uppercase")}
+                  onClick={() => setStyle("uppercase")}
                   pressed={style === "uppercase"}
                   value="uppercase"
                 >
@@ -297,7 +248,7 @@ const UuidGeneratorPage = () => {
                 checked={withHyphens}
                 className="cursor-pointer"
                 id="hyphens"
-                onCheckedChange={handleHyphensChange}
+                onCheckedChange={setWithHyphens}
               />
               <FieldLabel
                 className="cursor-pointer text-muted-foreground text-xs"
