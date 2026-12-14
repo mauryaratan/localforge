@@ -1,8 +1,8 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: read-only cells are identified by their position and can have duplicate values.
 import type { MarkdownTable } from "@/lib/csv-to-markdown";
 
-export const TablePreview = ({ table }: { table?: MarkdownTable }) => {
-  if (!table?.markdown) {
+export const TablePreview = ({ table }: { table: MarkdownTable }) => {
+  if (!table.markdown) {
     return (
       <p className="text-muted-foreground">Enter CSV to preview the table.</p>
     );

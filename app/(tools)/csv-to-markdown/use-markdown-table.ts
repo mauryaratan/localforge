@@ -29,23 +29,28 @@ export const useMarkdownTable = ({
     if (immediate) {
       return;
     }
-    const worker = new Worker(new URL("./csv.worker.ts", import.meta.url), {
-      type: "module",
-    });
-    worker.onmessage = (event: MessageEvent<ConversionResult>) => {
-      setCompleted({ request, result: event.data });
-      worker.terminate();
-    };
-    worker.onerror = () => {
-      setCompleted({
-        request,
-        result: { error: "Could not convert this CSV. Try a smaller file." },
+    let active: Worker | undefined;
+    const timer = window.setTimeout(() => {
+      const worker = new Worker(new URL("./csv.worker.ts", import.meta.url), {
+        type: "module",
       });
-      worker.terminate();
-    };
-    worker.postMessage(request);
+      active = worker;
+      worker.onmessage = (event: MessageEvent<ConversionResult>) => {
+        setCompleted({ request, result: event.data });
+        worker.terminate();
+      };
+      worker.onerror = () => {
+        setCompleted({
+          request,
+          result: { error: "Could not convert this CSV. Try a smaller file." },
+        });
+        worker.terminate();
+      };
+      worker.postMessage(request);
+    }, 200);
     return () => {
-      worker.terminate();
+      window.clearTimeout(timer);
+      active?.terminate();
       setCompleted(null);
     };
   }, [request, immediate]);

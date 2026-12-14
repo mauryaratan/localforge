@@ -42,7 +42,8 @@ const CsvToMarkdownPage = () => {
   const [delimiter, setDelimiter] = useState("auto");
   const [hasHeader, setHasHeader] = useState(true);
   const result = useMarkdownTable({ input, delimiter, hasHeader });
-  const markdown = result?.table?.markdown ?? "";
+  const table = fileError ? undefined : result?.table;
+  const markdown = table?.markdown ?? "";
   const { copied, handleCopy } = useCopiedState();
 
   const handleInput = (text: string, name = "") => {
@@ -163,9 +164,20 @@ const CsvToMarkdownPage = () => {
               wrap="off"
             />
             {(fileError || result?.error) && (
-              <p className="text-destructive" id="csv-error" role="alert">
-                {fileError || result?.error}
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-destructive" id="csv-error" role="alert">
+                  {fileError || result?.error}
+                </p>
+                {fileError && input && (
+                  <Button
+                    onClick={() => setFileError("")}
+                    size="sm"
+                    variant="outline"
+                  >
+                    Keep current input
+                  </Button>
+                )}
+              </div>
             )}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <div className="flex items-center gap-2">
@@ -249,16 +261,16 @@ const CsvToMarkdownPage = () => {
                 />
               </TabsContent>
               <TabsContent value="preview">
-                <TablePreview table={result?.table} />
+                {table && <TablePreview table={table} />}
               </TabsContent>
               <div aria-live="polite" className="text-muted-foreground">
                 {!result && <p className="mt-3">Converting…</p>}
-                {result?.table?.markdown && (
+                {table?.markdown && (
                   <p className="mt-3">
-                    {result.table.rowCount.toLocaleString()} data{" "}
-                    {result.table.rowCount === 1 ? "row" : "rows"} ·{" "}
-                    {result.table.columnCount.toLocaleString()}{" "}
-                    {result.table.columnCount === 1 ? "column" : "columns"}
+                    {table.rowCount.toLocaleString()} data{" "}
+                    {table.rowCount === 1 ? "row" : "rows"} ·{" "}
+                    {table.columnCount.toLocaleString()}{" "}
+                    {table.columnCount === 1 ? "column" : "columns"}
                   </p>
                 )}
               </div>
