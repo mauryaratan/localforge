@@ -168,6 +168,16 @@ describe("testRegex", () => {
 });
 
 describe("substituteRegex", () => {
+  it("counts all matches and replacements even when details are limited", () => {
+    const input = "a".repeat(10_020);
+    const result = testRegex("a", input, "g", 2);
+    expect(result.matches).toHaveLength(2);
+    expect(result.matchCount).toBe(input.length);
+    const replacement = substituteRegex("a", input, "b", "g");
+    expect(replacement.replacementCount).toBe(input.length);
+    expect(replacement.result).toBe("b".repeat(input.length));
+  });
+
   it("should replace matches with replacement string", () => {
     const result = substituteRegex("world", "hello world", "universe", "g");
 

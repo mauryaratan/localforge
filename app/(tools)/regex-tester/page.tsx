@@ -6,7 +6,7 @@ import {
   InformationCircleIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,11 +27,9 @@ import {
   QUICK_REFERENCE,
   REGEX_FLAGS,
   type RegexMatch,
-  type RegexResult,
-  substituteRegex,
-  testRegex,
 } from "@/lib/regex-tester";
 import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
+import { useRegex } from "./use-regex";
 
 const STORAGE_KEY_PATTERN = "devtools:regex-tester:pattern";
 const STORAGE_KEY_TEST = "devtools:regex-tester:test";
@@ -58,7 +56,7 @@ const RegexTesterPage = () => {
       setTestString(savedTest);
     }
     if (savedFlags) {
-      setFlags(savedFlags);
+      setFlags(savedFlags === "none" ? "" : savedFlags);
     }
     setIsHydrated(true);
   }, []);
@@ -82,22 +80,15 @@ const RegexTesterPage = () => {
     if (!isHydrated) {
       return;
     }
-    scheduleStorageValue(STORAGE_KEY_FLAGS, flags);
+    scheduleStorageValue(STORAGE_KEY_FLAGS, flags || "none");
   }, [flags, isHydrated]);
 
-  // Compute regex result
-  const result: RegexResult = useMemo(
-    () => testRegex(pattern, testString, flags),
-    [pattern, testString, flags]
-  );
-
-  // Compute substitution result
-  const substitutionResult = useMemo(() => {
-    if (mode !== "replace") {
-      return null;
-    }
-    return substituteRegex(pattern, testString, replacement, flags);
-  }, [pattern, testString, replacement, flags, mode]);
+  const { result, substitutionResult, pending } = useRegex({
+    pattern,
+    testString,
+    flags,
+    replacement: mode === "replace" ? replacement : undefined,
+  });
 
   const handleCopy = useCallback(async (text: string, label: string) => {
     if (!text) {
@@ -220,11 +211,21 @@ const RegexTesterPage = () => {
               </Badge>
             )}
 
-            {result.isValid && pattern && (
+            {pending && (
+              <p className="mt-3 text-muted-foreground text-xs" role="status">
+                Testing pattern…
+              </p>
+            )}
+            {!pending && result.isValid && pattern && (
               <div className="mt-3 flex items-center gap-2">
                 <Badge variant="default">
                   {result.matchCount} match{result.matchCount === 1 ? "" : "es"}
                 </Badge>
+                {result.matchCount > result.matches.length && (
+                  <span className="text-muted-foreground text-xs">
+                    Showing the first {result.matches.length}
+                  </span>
+                )}
                 {result.executionTime > 0 && (
                   <Badge variant="secondary">
                     {result.executionTime.toFixed(2)}ms
@@ -296,7 +297,7 @@ const RegexTesterPage = () => {
             </Card>
 
             {/* Highlighted Matches */}
-            {result.isValid && pattern && testString && (
+            {!pending && result.isValid && pattern && testString && (
               <Card className="mt-4">
                 <CardHeader className="border-b">
                   <CardTitle>Highlighted Matches</CardTitle>

@@ -61,25 +61,6 @@ const extractGroups = (match: RegExpExecArray): MatchGroup[] => {
   return groups;
 };
 
-const advanceRegexIndex = (input: string, index: number, unicode: boolean) => {
-  if (!unicode) {
-    return index + 1;
-  }
-
-  const first = input.charCodeAt(index);
-  const second = input.charCodeAt(index + 1);
-  if (
-    first >= 0xd8_00 &&
-    first <= 0xdb_ff &&
-    second >= 0xdc_00 &&
-    second <= 0xdf_ff
-  ) {
-    return index + 2;
-  }
-
-  return index + 1;
-};
-
 /**
  * Validates and creates a RegExp from pattern and flags
  */
@@ -106,7 +87,8 @@ export const createRegex = (
 export const testRegex = (
   pattern: string,
   testString: string,
-  flags: string
+  flags: string,
+  maxDetails = 10_000
 ): RegexResult => {
   const startTime = performance.now();
 
@@ -133,55 +115,30 @@ export const testRegex = (
 
   const matches: RegexMatch[] = [];
 
-  // For global regex, find all matches
-  if (flags.includes("g")) {
-    let iterations = 0;
-    const maxIterations = 10_000; // Prevent infinite loops
-    let match = regex.exec(testString);
-
-    while (match !== null && iterations < maxIterations) {
-      const groups = extractGroups(match);
-
-      matches.push({
-        fullMatch: match[0],
-        index: match.index,
-        endIndex: match.index + match[0].length,
-        groups,
-        namedGroups: match.groups ? { ...match.groups } : {},
-      });
-
-      // Prevent infinite loop for zero-length matches
-      if (match[0].length === 0) {
-        regex.lastIndex = advanceRegexIndex(
-          testString,
-          regex.lastIndex,
-          flags.includes("u")
-        );
-      }
-
-      iterations++;
-      match = regex.exec(testString);
+  // matchAll advances zero-width matches by code point in Unicode mode.
+  const found = regex.global
+    ? testString.matchAll(regex)
+    : [regex.exec(testString)];
+  let matchCount = 0;
+  for (const match of found) {
+    if (!match) {
+      break;
     }
-  } else {
-    // For non-global regex, only find first match
-    const match = regex.exec(testString);
-    if (match) {
-      const groups = extractGroups(match);
-
+    matchCount++;
+    if (matches.length < maxDetails) {
       matches.push({
         fullMatch: match[0],
         index: match.index,
         endIndex: match.index + match[0].length,
-        groups,
+        groups: extractGroups(match),
         namedGroups: match.groups ? { ...match.groups } : {},
       });
     }
   }
-
   return {
     isValid: true,
     matches,
-    matchCount: matches.length,
+    matchCount,
     executionTime: performance.now() - startTime,
   };
 };
@@ -193,7 +150,8 @@ export const substituteRegex = (
   pattern: string,
   testString: string,
   replacement: string,
-  flags: string
+  flags: string,
+  matchCount?: number
 ): SubstitutionResult => {
   if (!pattern) {
     return {
@@ -214,9 +172,8 @@ export const substituteRegex = (
     };
   }
 
-  // Count replacements before applying
-  const matchResult = testRegex(pattern, testString, flags);
-  const replacementCount = matchResult.matchCount;
+  const replacementCount =
+    matchCount ?? testRegex(pattern, testString, flags, 0).matchCount;
 
   try {
     const result = testString.replace(regex, replacement);
