@@ -139,7 +139,7 @@ When adding a tool:
 - Run `pnpm test` when change scope warrants it.
 - Run `pnpm lint` before finishing when code changed.
 - Use `pnpm build` for route/metadata/Next.js changes when feasible.
-- `pnpm lint` checks only. Use `pnpm format <paths>` for targeted fixes. If global Biome rejects `useSortedClasses`, run `pnpm --package=@biomejs/biome@2.4.15 dlx -c 'pnpm lint'` with Ultracite 7.8.1.
+- `pnpm lint` checks only. Use `pnpm format <paths>` for targeted fixes. If global Biome rejects `useSortedClasses`, put a compatible Biome on PATH for the repo's Ultracite via `pnpm --package=@biomejs/biome@2.4.15 dlx -c 'pnpm lint'`.
 
 ## Existing patterns
 
