@@ -210,6 +210,35 @@ describe("jsonToCsv", () => {
 });
 
 describe("csvToJson", () => {
+  it("preserves empty records, padded values and identifiers", () => {
+    const csv = 'id,text\n0012,"  pad  "\n,\n9007199254740993,1e400';
+    expect(JSON.parse(csvToJson(csv).output)).toEqual([
+      { id: "0012", text: "  pad  " },
+      { id: "", text: "" },
+      { id: "9007199254740993", text: "1e400" },
+    ]);
+    expect(getCsvStats(csv)).toEqual({ rows: 4, columns: 2 });
+  });
+
+  it("preserves header names that also exist on Object.prototype", () => {
+    const csv = "__proto__,constructor\nabc,def\nghi,";
+    const result = csvToJson(csv);
+    expect(jsonToCsv(result.output).output).toBe(csv);
+    expect(
+      jsonToCsv('[{"constructor":"abc"},{"name":"b"}]', {
+        flattenNested: false,
+      }).output
+    ).toBe("constructor,name\nabc,\n,b");
+  });
+
+  it.each([
+    'a,b\n1,"unfinished',
+    "a,a\n1,2",
+    "a,b\n1,2,3",
+  ])("reports data loss instead of silently converting %s", (csv) => {
+    expect(csvToJson(csv).success).toBe(false);
+  });
+
   it("should convert simple CSV to JSON", () => {
     const csv = "name,age\nJohn,30\nJane,25";
     const result = csvToJson(csv);

@@ -39,8 +39,6 @@ import {
   getCsvStats,
   getJsonArrayStats,
   jsonToCsv,
-  validateCsv,
-  validateJson,
 } from "@/lib/json-csv";
 import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
@@ -67,8 +65,6 @@ const getDelimiterLabel = (delimiter: string) => {
 const JsonCsvPage = () => {
   const [mode, setMode] = useState<ConversionMode>("json-to-csv");
   const [input, setInput] = useState("");
-  const [output, setOutput] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const { copied, handleCopy } = useCopiedState();
   const [isHydrated, setIsHydrated] = useState(false);
 
@@ -79,10 +75,6 @@ const JsonCsvPage = () => {
 
   // Options for CSV to JSON
   const [hasHeader, setHasHeader] = useState(true);
-
-  // Stats
-  const [rowCount, setRowCount] = useState<number | undefined>();
-  const [columnCount, setColumnCount] = useState<number | undefined>();
 
   const isJsonMode = mode === "json-to-csv";
 
@@ -109,51 +101,16 @@ const JsonCsvPage = () => {
     scheduleStorageValue(STORAGE_KEY_MODE, mode);
   }, [input, mode, isHydrated]);
 
-  // Convert when input or options change
-  useEffect(() => {
+  const conversion = useMemo(() => {
     if (!input.trim()) {
-      setOutput("");
-      setError(null);
-      setRowCount(undefined);
-      setColumnCount(undefined);
-      return;
+      return null;
     }
-
-    if (isJsonMode) {
-      const result = jsonToCsv(input, {
-        delimiter,
-        includeHeader,
-        flattenNested,
-      });
-      if (result.success) {
-        setOutput(result.output);
-        setError(null);
-        setRowCount(result.rowCount);
-        setColumnCount(result.columnCount);
-      } else {
-        setOutput("");
-        setError(result.error || "Conversion failed");
-        setRowCount(undefined);
-        setColumnCount(undefined);
-      }
-    } else {
-      const result = csvToJson(input, {
-        delimiter,
-        hasHeader,
-      });
-      if (result.success) {
-        setOutput(result.output);
-        setError(null);
-        setRowCount(result.rowCount);
-        setColumnCount(result.columnCount);
-      } else {
-        setOutput("");
-        setError(result.error || "Conversion failed");
-        setRowCount(undefined);
-        setColumnCount(undefined);
-      }
-    }
+    return isJsonMode
+      ? jsonToCsv(input, { delimiter, includeHeader, flattenNested })
+      : csvToJson(input, { delimiter, hasHeader });
   }, [input, isJsonMode, delimiter, includeHeader, flattenNested, hasHeader]);
+  const { output = "", error, rowCount, columnCount } = conversion ?? {};
+  const isValidInput = conversion?.success;
 
   // Auto-detect delimiter when CSV input changes
   useEffect(() => {
@@ -165,10 +122,6 @@ const JsonCsvPage = () => {
 
   const handleClearInput = useCallback(() => {
     setInput("");
-    setOutput("");
-    setError(null);
-    setRowCount(undefined);
-    setColumnCount(undefined);
   }, []);
 
   const handleModeChange = useCallback(
@@ -209,15 +162,6 @@ const JsonCsvPage = () => {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }, [output, isJsonMode]);
-
-  const isValidInput = useMemo(() => {
-    if (!input.trim()) {
-      return null;
-    }
-    return isJsonMode
-      ? validateJson(input).isValid
-      : validateCsv(input).isValid;
-  }, [input, isJsonMode]);
 
   const inputStats = useMemo(() => {
     if (!(input.trim() && isValidInput)) {
