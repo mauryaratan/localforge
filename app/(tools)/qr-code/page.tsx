@@ -110,17 +110,14 @@ const QRCodePage = () => {
         qrContainerRef.current.innerHTML = "";
       }
       setError(null);
+      setIsGenerating(false);
       return;
     }
 
+    let cancelled = false;
+    setIsGenerating(true);
+    setError(null);
     const generateQR = async () => {
-      if (!qrContainerRef.current) {
-        return;
-      }
-
-      setIsGenerating(true);
-      setError(null);
-
       const formattedContent = formatQRContent(content, contentType, {
         ssid: content,
         password: wifiPassword,
@@ -128,21 +125,40 @@ const QRCodePage = () => {
         hidden: wifiHidden,
       });
 
-      const result = await generateQRCodeToElement(
-        qrContainerRef.current,
-        formattedContent,
-        options
-      );
-
-      if (!result.success) {
-        setError(result.error || "Failed to generate QR code");
+      // Older asynchronous renders must never overwrite a newer code.
+      const target = document.createElement("div");
+      try {
+        const result = await generateQRCodeToElement(
+          target,
+          formattedContent,
+          options
+        );
+        if (cancelled) {
+          return;
+        }
+        if (result.success) {
+          qrContainerRef.current?.replaceChildren(
+            ...Array.from(target.childNodes)
+          );
+        } else {
+          setError(result.error || "Failed to generate QR code");
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Failed to generate QR code");
+        }
+      } finally {
+        if (!cancelled) {
+          setIsGenerating(false);
+        }
       }
-
-      setIsGenerating(false);
     };
 
     const debounce = setTimeout(generateQR, 250);
-    return () => clearTimeout(debounce);
+    return () => {
+      cancelled = true;
+      clearTimeout(debounce);
+    };
   }, [
     content,
     contentType,
@@ -852,10 +868,11 @@ const QRCodePage = () => {
                 <CardHeader className="border-b">
                   <div className="flex items-center justify-between">
                     <CardTitle>Preview</CardTitle>
-                    {content && (
+                    {content.trim() && (
                       <Button
                         aria-label="Download QR code"
                         className="cursor-pointer"
+                        disabled={isGenerating || Boolean(error)}
                         onClick={handleDownload}
                         size="xs"
                         tabIndex={0}
@@ -884,7 +901,7 @@ const QRCodePage = () => {
                       <div className="text-center text-destructive text-xs">
                         {error}
                       </div>
-                    ) : content ? null : (
+                    ) : content.trim() ? null : (
                       <div className="flex flex-col items-center gap-2 text-muted-foreground">
                         <HugeiconsIcon
                           icon={QrCodeIcon}
@@ -898,11 +915,11 @@ const QRCodePage = () => {
                     )}
                     {/* QR Code renders here */}
                     <div
-                      className={`flex items-center justify-center ${!content || error ? "hidden" : ""}`}
+                      className={`flex items-center justify-center ${!content.trim() || error || isGenerating ? "hidden" : ""}`}
                       ref={qrContainerRef}
                     />
                   </div>
-                  {content && !error && (
+                  {content.trim() && !error && (
                     <div className="flex w-full flex-wrap items-center justify-center gap-2">
                       <Badge
                         className="font-mono text-[10px]"

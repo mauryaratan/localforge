@@ -163,9 +163,10 @@ export const generateHash = async (
  * Generate all supported hashes for input text
  */
 export const generateAllHashes = async (
-  input: string
+  input: string,
+  { hashEmpty = false } = {}
 ): Promise<AllHashesResult> => {
-  if (!input) {
+  if (!(input || hashEmpty)) {
     return {
       md5: "",
       sha1: "",

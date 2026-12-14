@@ -147,6 +147,14 @@ describe("generateAllHashes", () => {
     expect(result.sha512).toBe("");
   });
 
+  it("computes empty-message digests for the explicit empty string example", async () => {
+    const hashes = await generateAllHashes("", { hashEmpty: true });
+    expect(hashes.md5).toBe("d41d8cd98f00b204e9800998ecf8427e");
+    expect(hashes.sha256).toBe(
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    );
+  });
+
   it("should generate all hashes for 'hello'", async () => {
     const result = await generateAllHashes("hello");
     expect(result.md5).toBe("5d41402abc4b2a76b9719d911017c592");
