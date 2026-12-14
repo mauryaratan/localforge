@@ -8,7 +8,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PatchDiff } from "@pierre/diffs/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ExampleButton } from "@/components/example-button";
 import { Badge } from "@/components/ui/badge";
@@ -30,42 +30,25 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useStoredInput } from "@/hooks/use-stored-input";
 import {
   createDiff,
   type DiffGranularity,
   diffExamples,
   normalizeForDiff,
 } from "@/lib/diff-viewer";
-import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY_LEFT = "devtools:diff-viewer:left";
 const STORAGE_KEY_RIGHT = "devtools:diff-viewer:right";
 
 const DiffViewerPage = () => {
-  const [leftText, setLeftText] = useState(() =>
-    getStorageValue(STORAGE_KEY_LEFT)
-  );
-  const [rightText, setRightText] = useState(() =>
-    getStorageValue(STORAGE_KEY_RIGHT)
-  );
+  const [leftText, setLeftText] = useStoredInput(STORAGE_KEY_LEFT);
+  const [rightText, setRightText] = useStoredInput(STORAGE_KEY_RIGHT);
   const [viewMode, setViewMode] = useState<"split" | "unified">("split");
   const [granularity, setGranularity] = useState<DiffGranularity>("lines");
   const [wrapLines, setWrapLines] = useState(true);
   const [ignoreTrailingWhitespace, setIgnoreTrailingWhitespace] =
     useState(false);
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!isHydrated) {
-      return;
-    }
-    scheduleStorageValue(STORAGE_KEY_LEFT, leftText);
-    scheduleStorageValue(STORAGE_KEY_RIGHT, rightText);
-  }, [isHydrated, leftText, rightText]);
 
   const diffResult = useMemo(() => {
     const original = normalizeForDiff(leftText, {
@@ -89,17 +72,17 @@ const DiffViewerPage = () => {
   const handleLoadExample = useCallback(() => {
     setLeftText(diffExamples.original);
     setRightText(diffExamples.modified);
-  }, []);
+  }, [setRightText, setLeftText]);
 
   const handleSwap = useCallback(() => {
     setLeftText(rightText);
     setRightText(leftText);
-  }, [leftText, rightText]);
+  }, [leftText, rightText, setRightText, setLeftText]);
 
   const handleClear = useCallback(() => {
     setLeftText("");
     setRightText("");
-  }, []);
+  }, [setRightText, setLeftText]);
 
   return (
     <div className="flex flex-col gap-6">

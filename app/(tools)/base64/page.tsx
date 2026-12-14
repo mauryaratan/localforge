@@ -17,13 +17,13 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useStoredInput } from "@/hooks/use-stored-input";
 import {
   type Base64Mode,
   calculateSizeInfo,
   decodeBase64,
   encodeBase64,
 } from "@/lib/base64";
-import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY = "devtools:base64:input";
 
@@ -36,35 +36,11 @@ const EXAMPLE_STRINGS = [
 ];
 
 const Base64Page = () => {
-  // Use lazy state initialization - function runs only once on initial render
-  const [plainText, setPlainText] = useState(() =>
-    getStorageValue(STORAGE_KEY)
-  );
-  const [encodedText, setEncodedText] = useState(() => {
-    const saved = getStorageValue(STORAGE_KEY);
-    if (!saved) {
-      return "";
-    }
-    const result = encodeBase64(saved, "standard");
-    return result.success ? result.data : "";
-  });
+  const [plainText, setPlainText, isHydrated] = useStoredInput(STORAGE_KEY);
+  const [encodedText, setEncodedText] = useState("");
   const [lastEdited, setLastEdited] = useState<"plain" | "encoded">("plain");
   const [mode, setMode] = useState<Base64Mode>("standard");
   const [error, setError] = useState<string | null>(null);
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  // Mark as hydrated on mount
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
-
-  // Save to localStorage when plain text changes (after hydration)
-  useEffect(() => {
-    if (!isHydrated) {
-      return;
-    }
-    scheduleStorageValue(STORAGE_KEY, plainText);
-  }, [plainText, isHydrated]);
 
   // Re-encode/decode when mode changes
   // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally omitting plainText, encodedText, lastEdited to only trigger on mode change

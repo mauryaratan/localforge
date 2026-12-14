@@ -30,8 +30,9 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { useStoredInput } from "@/hooks/use-stored-input";
 import { type CsvSplitResult, formatFileSize } from "@/lib/csv-file-splitter";
-import { cn, getStorageValue, scheduleStorageValue } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const STORAGE_KEY_TARGET_MB = "devtools:csv-file-splitter:target-mb";
 const STORAGE_KEY_REPEAT_HEADER = "devtools:csv-file-splitter:repeat-header";
@@ -81,13 +82,15 @@ const CsvFileSplitterPage = () => {
   const [file, setFile] = useState<File | null>(null);
   const [fileText, setFileText] = useState("");
   const [splitResult, setSplitResult] = useState<CsvSplitResult | null>(null);
-  const [targetMb, setTargetMb] = useState(() =>
-    getStorageValue(STORAGE_KEY_TARGET_MB, DEFAULT_TARGET_MB)
+  const [targetMb, setTargetMb] = useStoredInput(
+    STORAGE_KEY_TARGET_MB,
+    DEFAULT_TARGET_MB
   );
-  const [repeatHeader, setRepeatHeader] = useState(
-    () => getStorageValue(STORAGE_KEY_REPEAT_HEADER, "true") !== "false"
+  const [headerSetting, setHeaderSetting] = useStoredInput(
+    STORAGE_KEY_REPEAT_HEADER,
+    "true"
   );
-  const [isHydrated, setIsHydrated] = useState(false);
+  const repeatHeader = headerSetting !== "false";
   const [isDragging, setIsDragging] = useState(false);
   const [progress, setProgress] = useState<ProgressState>({
     label: "",
@@ -95,18 +98,6 @@ const CsvFileSplitterPage = () => {
     value: 0,
   });
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!isHydrated) {
-      return;
-    }
-    scheduleStorageValue(STORAGE_KEY_TARGET_MB, targetMb);
-    scheduleStorageValue(STORAGE_KEY_REPEAT_HEADER, String(repeatHeader));
-  }, [isHydrated, repeatHeader, targetMb]);
 
   const targetBytes = useMemo(() => parseTargetBytes(targetMb), [targetMb]);
 
@@ -516,7 +507,7 @@ const CsvFileSplitterPage = () => {
               <Switch
                 aria-label="Repeat header row in every file"
                 checked={repeatHeader}
-                onCheckedChange={setRepeatHeader}
+                onCheckedChange={(checked) => setHeaderSetting(String(checked))}
               />
               <div>
                 <FieldLabel>Repeat first row</FieldLabel>

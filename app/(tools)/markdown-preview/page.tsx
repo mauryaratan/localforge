@@ -9,7 +9,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ExampleButton } from "@/components/example-button";
 
@@ -43,6 +43,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useStoredInput } from "@/hooks/use-stored-input";
 import {
   exampleLabels,
   exampleMarkdown,
@@ -50,28 +51,12 @@ import {
   getMarkdownStats,
   type TocItem,
 } from "@/lib/markdown-preview";
-import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY_INPUT = "devtools:markdown-preview:input";
 
 const MarkdownPreviewPage = () => {
-  // Use lazy state initialization - function runs only once on initial render
-  const [input, setInput] = useState(() => getStorageValue(STORAGE_KEY_INPUT));
-  const [isHydrated, setIsHydrated] = useState(false);
+  const [input, setInput] = useStoredInput(STORAGE_KEY_INPUT);
   const [activeTab, setActiveTab] = useState<string>("split");
-
-  // Mark as hydrated on mount
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
-
-  // Save to localStorage when input changes (after hydration)
-  useEffect(() => {
-    if (!isHydrated) {
-      return;
-    }
-    scheduleStorageValue(STORAGE_KEY_INPUT, input);
-  }, [input, isHydrated]);
 
   // Calculate stats
   const stats = useMemo(() => getMarkdownStats(input), [input]);
@@ -94,11 +79,14 @@ const MarkdownPreviewPage = () => {
 
   const handleClearInput = useCallback(() => {
     setInput("");
-  }, []);
+  }, [setInput]);
 
-  const handleLoadExample = useCallback((key: keyof typeof exampleMarkdown) => {
-    setInput(exampleMarkdown[key]);
-  }, []);
+  const handleLoadExample = useCallback(
+    (key: keyof typeof exampleMarkdown) => {
+      setInput(exampleMarkdown[key]);
+    },
+    [setInput]
+  );
 
   const handleDownload = useCallback(() => {
     if (!input) {

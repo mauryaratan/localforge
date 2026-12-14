@@ -9,13 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { useStoredInput } from "@/hooks/use-stored-input";
 import {
   type AllHashesResult,
   generateAllHashes,
   getAlgorithmInfo,
   type HashAlgorithm,
 } from "@/lib/hash-generator";
-import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY = "devtools:hash-generator:input";
 
@@ -36,7 +36,7 @@ const EXAMPLE_STRINGS = [
 ];
 
 const HashGeneratorPage = () => {
-  const [input, setInput] = useState(() => getStorageValue(STORAGE_KEY));
+  const [input, setInput, isHydrated] = useStoredInput(STORAGE_KEY);
   const [hashes, setHashes] = useState<AllHashesResult>({
     md5: "",
     sha1: "",
@@ -44,19 +44,7 @@ const HashGeneratorPage = () => {
     sha384: "",
     sha512: "",
   });
-  const [isHydrated, setIsHydrated] = useState(false);
   const [isCalculating, setIsCalculating] = useState(false);
-
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!isHydrated) {
-      return;
-    }
-    scheduleStorageValue(STORAGE_KEY, input);
-  }, [input, isHydrated]);
 
   const calculateHashes = useCallback(async (text: string) => {
     if (!text) {

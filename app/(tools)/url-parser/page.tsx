@@ -14,33 +14,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useCopiedState } from "@/hooks/use-copied-state";
+import { useStoredInput } from "@/hooks/use-stored-input";
 import { buildURL, type ParsedURL, parseURL } from "@/lib/url-parser";
-import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY = "devtools:url-parser:input";
 
 const URLParserPage = () => {
-  // Use lazy state initialization - function runs only once on initial render
-  const [urlInput, setUrlInput] = useState(() => getStorageValue(STORAGE_KEY));
+  const [urlInput, setUrlInput] = useStoredInput(STORAGE_KEY);
   const [parsed, setParsed] = useState<ParsedURL | null>(null);
   const { copied, handleCopy } = useCopiedState();
   const [showParams, setShowParams] = useState(true);
-  const [isHydrated, setIsHydrated] = useState(false);
   const searchParamKeysRef = useRef(new WeakMap<object, string>());
   const searchParamKeyCountRef = useRef(0);
-
-  // Mark as hydrated on mount
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
-
-  // Save to localStorage when input changes (after hydration)
-  useEffect(() => {
-    if (!isHydrated) {
-      return;
-    }
-    scheduleStorageValue(STORAGE_KEY, urlInput);
-  }, [urlInput, isHydrated]);
 
   // Parse URL when input changes
   useEffect(() => {
@@ -55,7 +40,7 @@ const URLParserPage = () => {
   const handleClearInput = useCallback(() => {
     setUrlInput("");
     setParsed(null);
-  }, []);
+  }, [setUrlInput]);
 
   const handleUpdateParam = useCallback(
     (index: number, field: "key" | "value", newValue: string) => {
@@ -70,7 +55,7 @@ const URLParserPage = () => {
       setParsed(updated);
       setUrlInput(buildURL(updated));
     },
-    [parsed]
+    [parsed, setUrlInput]
   );
 
   const handleRemoveParam = useCallback(
@@ -84,7 +69,7 @@ const URLParserPage = () => {
       setParsed(updated);
       setUrlInput(buildURL(updated));
     },
-    [parsed]
+    [parsed, setUrlInput]
   );
 
   const handleAddParam = useCallback(() => {

@@ -91,8 +91,7 @@ When adding a tool:
 ## `page.tsx`
 
 - Must include `"use client"` for interactive tools.
-- Use lazy state init for localStorage-backed inputs.
-- Guard storage writes behind hydration.
+- Use `useStoredInput` for persisted text. Keep the first client render identical to SSR and guard storage access with the helpers in `lib/utils.ts`.
 - Use `useMemo` only for genuinely expensive derived output.
 - Prefer responsive main content + sidebar pattern already used in repo.
 - Main content usually capped with `max-w-4xl`.
@@ -132,6 +131,7 @@ When adding a tool:
 - Test happy path, empty input, invalid input, edge cases.
 - Add regression coverage for bug fixes when practical.
 - Prefer testing `/lib` behavior directly.
+- Smoke-test tool reloads with saved input and with storage blocked. Fresh loads alone miss hydration and storage failures.
 
 ## Verification
 
