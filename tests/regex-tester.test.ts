@@ -145,6 +145,16 @@ describe("testRegex", () => {
     expect(result.matchCount).toBe(3);
   });
 
+  it("counts all matches and replacements beyond the detail limit", () => {
+    const text = "a".repeat(10_003);
+    const result = testRegex("a", text, "g");
+    expect(result.matches.length).toBeLessThanOrEqual(10_000);
+    expect(result.matchCount).toBe(text.length);
+    expect(substituteRegex("a", text, "b", "g").replacementCount).toBe(
+      text.length
+    );
+  });
+
   it("should handle zero-length matches without infinite loop", () => {
     const result = testRegex("(?=a)", "aaa", "g");
 

@@ -6,7 +6,7 @@ import {
   InformationCircleIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,11 +27,9 @@ import {
   QUICK_REFERENCE,
   REGEX_FLAGS,
   type RegexMatch,
-  type RegexResult,
-  substituteRegex,
-  testRegex,
 } from "@/lib/regex-tester";
 import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
+import { useRegex } from "./use-regex";
 
 const STORAGE_KEY_PATTERN = "devtools:regex-tester:pattern";
 const STORAGE_KEY_TEST = "devtools:regex-tester:test";
@@ -58,7 +56,7 @@ const RegexTesterPage = () => {
       setTestString(savedTest);
     }
     if (savedFlags) {
-      setFlags(savedFlags);
+      setFlags(savedFlags === "none" ? "" : savedFlags);
     }
     setIsHydrated(true);
   }, []);
@@ -82,22 +80,18 @@ const RegexTesterPage = () => {
     if (!isHydrated) {
       return;
     }
-    scheduleStorageValue(STORAGE_KEY_FLAGS, flags);
+    // An empty storage value deletes the key and would restore the default g.
+    scheduleStorageValue(STORAGE_KEY_FLAGS, flags || "none");
   }, [flags, isHydrated]);
 
-  // Compute regex result
-  const result: RegexResult = useMemo(
-    () => testRegex(pattern, testString, flags),
-    [pattern, testString, flags]
-  );
-
-  // Compute substitution result
-  const substitutionResult = useMemo(() => {
-    if (mode !== "replace") {
-      return null;
-    }
-    return substituteRegex(pattern, testString, replacement, flags);
-  }, [pattern, testString, replacement, flags, mode]);
+  const response = useRegex({
+    pattern,
+    testString,
+    flags,
+    replacement: mode === "replace" ? replacement : undefined,
+  });
+  const result = response?.result;
+  const substitutionResult = response?.substitutionResult;
 
   const handleCopy = useCallback(async (text: string, label: string) => {
     if (!text) {
@@ -180,7 +174,7 @@ const RegexTesterPage = () => {
               <span className="text-muted-foreground">/</span>
               <div className="relative flex-1">
                 <Input
-                  aria-invalid={!result.isValid}
+                  aria-invalid={result?.isValid === false}
                   aria-label="Regex pattern"
                   className="font-mono"
                   onChange={(e) => setPattern(e.target.value)}
@@ -214,13 +208,18 @@ const RegexTesterPage = () => {
               </Button>
             </div>
 
-            {!result.isValid && result.error && (
-              <Badge className="mt-3" variant="destructive">
+            {pattern && !result && (
+              <p className="mt-3 text-muted-foreground text-xs" role="status">
+                Checking pattern…
+              </p>
+            )}
+            {result?.error && (
+              <Badge className="mt-3" role="alert" variant="destructive">
                 {result.error}
               </Badge>
             )}
 
-            {result.isValid && pattern && (
+            {result?.isValid && pattern && (
               <div className="mt-3 flex items-center gap-2">
                 <Badge variant="default">
                   {result.matchCount} match{result.matchCount === 1 ? "" : "es"}
@@ -296,7 +295,7 @@ const RegexTesterPage = () => {
             </Card>
 
             {/* Highlighted Matches */}
-            {result.isValid && pattern && testString && (
+            {result?.isValid && pattern && testString && (
               <Card className="mt-4">
                 <CardHeader className="border-b">
                   <CardTitle>Highlighted Matches</CardTitle>
@@ -308,10 +307,14 @@ const RegexTesterPage = () => {
             )}
 
             {/* Match Details */}
-            {result.isValid && result.matches.length > 0 && (
+            {result?.isValid && result.matches.length > 0 && (
               <Card className="mt-4">
                 <CardHeader className="border-b">
-                  <CardTitle>Match Details</CardTitle>
+                  <CardTitle>
+                    Match Details
+                    {result.matchCount > result.matches.length &&
+                      ` (first ${result.matches.length})`}
+                  </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-4">
                   <div className="flex flex-col gap-3">
@@ -398,7 +401,12 @@ const RegexTesterPage = () => {
                       <Button
                         aria-label="Copy result"
                         className="cursor-pointer"
-                        disabled={!substitutionResult.result}
+                        disabled={
+                          !(
+                            substitutionResult.isValid &&
+                            substitutionResult.result
+                          )
+                        }
                         onClick={() =>
                           handleCopy(substitutionResult.result, "Result")
                         }
