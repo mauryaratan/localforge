@@ -734,7 +734,7 @@ export const getAllTimezones = (): string[] => {
 
 type ParsedTime =
   | { success: true; timestamp: number; timestampText: string; date: Date }
-  | { success: false; error: string };
+  | { success: false; error: string; timestamp?: never };
 
 const NANOS_PER_UNIT: Record<TimestampUnit, bigint> = {
   seconds: BigInt(1_000_000_000),
