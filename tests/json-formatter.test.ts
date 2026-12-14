@@ -105,6 +105,11 @@ describe("minifyJson", () => {
 });
 
 describe("sortJsonKeys", () => {
+  it("preserves all own properties when sorting", () => {
+    const json = '{"z":1,"__proto__":2}';
+    expect(JSON.parse(sortJsonKeys(json).output)).toEqual(JSON.parse(json));
+  });
+
   it("should sort object keys alphabetically", () => {
     const result = sortJsonKeys('{"zebra": 1, "apple": 2, "mango": 3}');
     expect(result.success).toBe(true);
@@ -172,6 +177,21 @@ describe("queryJsonPath", () => {
     const result = queryJsonPath(testJson, "$.products[1].name");
     expect(result.success).toBe(true);
     expect(result.result).toBe("Mouse");
+  });
+
+  it("continues evaluation after wildcards, filters and recursive descent", () => {
+    expect(queryJsonPath(testJson, "$.products[*].name").result).toEqual([
+      "Laptop",
+      "Mouse",
+      "Keyboard",
+    ]);
+    expect(
+      queryJsonPath(testJson, "$.products[?(@.price<100)].id").result
+    ).toEqual([2, 3]);
+    expect(queryJsonPath(testJson, "$..products[0].name").result).toBe(
+      "Laptop"
+    );
+    expect(queryJsonPath(testJson, "$.constructor").matchCount).toBe(0);
   });
 
   it("should get all array elements with wildcard", () => {

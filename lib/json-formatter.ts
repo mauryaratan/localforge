@@ -32,7 +32,7 @@ export interface TreeNode {
 
 // Top-level regex patterns for performance
 const POSITION_REGEX = /position (\d+)/;
-const PATH_SPLIT_REGEX = /[.[]/;
+const RECURSIVE_REGEX = /^\.\.([^.[\]]+)/;
 const FILTER_REGEX = /^\[\?\(([^)]+)\)\]/;
 const WILDCARD_REGEX = /^\[\*\]/;
 const BRACKET_REGEX = /^\[(\d+|"[^"]+"|'[^']+')\]/;
@@ -54,7 +54,7 @@ const getMatchCount = (result: unknown): number => {
 
 // Path segment type for JSONPath parsing
 interface PathSegment {
-  type: "key" | "index" | "wildcard" | "filter";
+  type: "key" | "index" | "wildcard" | "filter" | "recursive";
   value: string;
 }
 
@@ -164,7 +164,7 @@ export const sortJsonKeys = (jsonString: string): JsonFormatResult => {
             sorted[key] = sortKeys((obj as Record<string, unknown>)[key]);
             return sorted;
           },
-          {} as Record<string, unknown>
+          Object.create(null) as Record<string, unknown>
         );
     }
     return obj;
@@ -221,101 +221,55 @@ export const queryJsonPath = (
 /**
  * Process a single path segment and return the result
  */
-const processSegment = (
-  current: unknown,
-  segment: PathSegment
-): { value: unknown; shouldReturn: boolean } => {
-  if (current === null || current === undefined) {
-    return { value: undefined, shouldReturn: true };
+const processSegment = (node: unknown, segment: PathSegment): unknown[] => {
+  if (node === null || typeof node !== "object") {
+    return [];
   }
-
   switch (segment.type) {
     case "key":
-      if (
-        typeof current === "object" &&
-        current !== null &&
-        !Array.isArray(current)
-      ) {
-        return {
-          value: (current as Record<string, unknown>)[segment.value],
-          shouldReturn: false,
-        };
-      }
-      return { value: undefined, shouldReturn: true };
-
-    case "index":
-      if (Array.isArray(current)) {
-        return {
-          value: current[Number.parseInt(segment.value, 10)],
-          shouldReturn: false,
-        };
-      }
-      return { value: undefined, shouldReturn: true };
-
+      return !Array.isArray(node) && Object.hasOwn(node, segment.value)
+        ? [(node as Record<string, unknown>)[segment.value]]
+        : [];
+    case "index": {
+      const index = Number(segment.value);
+      return Array.isArray(node) && index < node.length ? [node[index]] : [];
+    }
     case "wildcard":
-      if (Array.isArray(current)) {
-        return { value: current, shouldReturn: true };
-      }
-      if (typeof current === "object" && current !== null) {
-        return {
-          value: Object.values(current as Record<string, unknown>),
-          shouldReturn: true,
-        };
-      }
-      return { value: [], shouldReturn: true };
-
+      return Object.values(node);
     case "filter":
-      if (Array.isArray(current)) {
-        return {
-          value: current.filter((item) => evaluateFilter(item, segment.value)),
-          shouldReturn: false,
-        };
-      }
-      return { value: undefined, shouldReturn: true };
-
+      return Array.isArray(node)
+        ? node.filter((item) => evaluateFilter(item, segment.value))
+        : [];
+    case "recursive": {
+      const matches: unknown[] = [];
+      findAllByKey(node, segment.value, matches);
+      return matches;
+    }
     default:
-      return { value: current, shouldReturn: false };
+      return [];
   }
 };
 
-/**
- * Evaluates JSONPath expression
- */
 const evaluateJsonPath = (data: unknown, path: string): unknown => {
-  // Handle empty or root path
-  if (path === "$" || path === "") {
-    return data;
-  }
-
-  // Remove leading $
-  let normalizedPath = path.startsWith("$") ? path.slice(1) : path;
-
-  // Handle recursive descent (..)
-  if (normalizedPath.startsWith("..")) {
-    const key = normalizedPath.slice(2).split(PATH_SPLIT_REGEX, 1)[0];
-    const results: unknown[] = [];
-    findAllByKey(data, key, results);
-    return results.length === 1 ? results[0] : results;
-  }
-
-  // Remove leading dot if present
-  if (normalizedPath.startsWith(".")) {
-    normalizedPath = normalizedPath.slice(1);
-  }
-
-  // Parse path segments
-  const segments = parsePathSegments(normalizedPath);
-  let current: unknown = data;
-
+  const segments = parsePathSegments(
+    path.startsWith("$") ? path.slice(1) : path
+  );
+  let nodes = [data];
+  let multiple = false;
   for (const segment of segments) {
-    const result = processSegment(current, segment);
-    if (result.shouldReturn) {
-      return result.value;
+    nodes = nodes.flatMap((node) => processSegment(node, segment));
+    if (segment.type === "wildcard" || segment.type === "filter") {
+      multiple = true;
     }
-    current = result.value;
   }
-
-  return current;
+  if (
+    multiple ||
+    (segments.some((segment) => segment.type === "recursive") &&
+      nodes.length !== 1)
+  ) {
+    return nodes;
+  }
+  return nodes[0];
 };
 
 /**
@@ -326,6 +280,12 @@ const parsePathSegments = (path: string): PathSegment[] => {
   let remaining = path;
 
   while (remaining.length > 0) {
+    const recursiveMatch = remaining.match(RECURSIVE_REGEX);
+    if (recursiveMatch) {
+      segments.push({ type: "recursive", value: recursiveMatch[1] });
+      remaining = remaining.slice(recursiveMatch[0].length);
+      continue;
+    }
     // Match bracket notation with filter [?(...)]
     const filterMatch = remaining.match(FILTER_REGEX);
     if (filterMatch) {

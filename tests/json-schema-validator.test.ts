@@ -5,6 +5,23 @@ import {
 } from "@/lib/json-schema-validator";
 
 describe("validateJsonAgainstSchema", () => {
+  it("includes the nested missing key in the JSON pointer", () => {
+    const result = validateJsonAgainstSchema(
+      '{"user":{}}',
+      '{"properties":{"user":{"required":["a/b~"]}}}'
+    );
+    expect(result.issues[0].path).toBe("/user/a~1b~0");
+  });
+
+  it("does not mistake an asynchronous validation promise for a match", () => {
+    const result = validateJsonAgainstSchema(
+      "0",
+      '{"$async":true,"type":"string"}'
+    );
+    expect(result.valid).toBe(false);
+    expect(result.error).toContain("Asynchronous");
+  });
+
   it("validates matching JSON data", () => {
     const result = validateJsonAgainstSchema(
       schemaExamples.data,

@@ -66,12 +66,13 @@ const parseJson = (
 };
 
 const formatPath = (error: ErrorObject): string => {
-  if (error.instancePath) {
-    return error.instancePath;
-  }
   const missingProperty = (error.params as { missingProperty?: string })
     .missingProperty;
-  return missingProperty ? `/${missingProperty}` : "/";
+  if (missingProperty) {
+    const key = missingProperty.replaceAll("~", "~0").replaceAll("/", "~1");
+    return `${error.instancePath}/${key}`;
+  }
+  return error.instancePath || "/";
 };
 
 const formatIssues = (errors: ErrorObject[] | null | undefined) =>
@@ -126,6 +127,13 @@ export const validateJsonAgainstSchema = (
     };
   }
 
+  if ("$async" in validate && validate.$async) {
+    return {
+      valid: false,
+      issues: [],
+      error: "Asynchronous schemas are not supported",
+    };
+  }
   const valid = Boolean(validate(dataResult.value));
 
   return {
