@@ -62,10 +62,10 @@ const PdfOutputWarnings = ({ result }: { result: PdfInspectionResult }) => (
           icon={Alert02Icon}
         />
         <p>
-          OCR is needed on page
+          Check page
           {result.pagesNeedingOcr.length === 1 ? "" : "s"}{" "}
-          {formatPageList(result.pagesNeedingOcr)}. Text from those pages may be
-          missing.
+          {formatPageList(result.pagesNeedingOcr)} for missing text. You may
+          need OCR to recover it.
         </p>
       </div>
     ) : null}
