@@ -54,5 +54,13 @@ describe("CSV to Markdown page", () => {
     });
     expect((await screen.findByRole("alert")).textContent).toContain("UTF-8");
     expect(input.value).toBe("id,name");
+    const download =
+      screen.getByLabelText<HTMLButtonElement>("Download Markdown");
+    expect(download.disabled).toBe(true);
+    expect(
+      screen.getByLabelText<HTMLButtonElement>("Copy Markdown").disabled
+    ).toBe(true);
+    fireEvent.click(screen.getByText("Keep current input"));
+    expect(download.disabled).toBe(false);
   });
 });

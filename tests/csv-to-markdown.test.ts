@@ -2,6 +2,19 @@ import { describe, expect, it } from "vitest";
 import { csvToMarkdown } from "@/lib/csv-to-markdown";
 
 describe("csvToMarkdown", () => {
+  it("skips whitespace-only lines when detecting and parsing records", () => {
+    expect(csvToMarkdown("  \nA;B\n  \r\n1;2").markdown).toBe(
+      "| A | B |\n| --- | --- |\n| 1 | 2 |"
+    );
+  });
+
+  it("preserves empty fields separated by a tab", () => {
+    expect(csvToMarkdown("A\tB\n\t\n1\t2").preview).toEqual([
+      ["", ""],
+      ["1", "2"],
+    ]);
+  });
+
   it("preserves duplicate headings, leading zeros and empty cells", () => {
     const result = csvToMarkdown(
       "\uFEFFid,name,name\r\n001,Renée,\r\n\r\n002,,Jo\r\n"

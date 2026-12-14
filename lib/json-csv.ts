@@ -149,6 +149,9 @@ const readQuotedField = (
   return { value: csv.slice(start, end).replaceAll('""', '"'), end };
 };
 
+const isBlankRecord = (record: string, delimiter: string) =>
+  !(record.trim() || record.includes(delimiter));
+
 /**
  * Parses CSV into rows while preserving quoted line breaks.
  */
@@ -177,7 +180,12 @@ export function* readCsvRows(
       current = "";
       i++;
     } else if (char === "\r" || char === "\n" || char === undefined) {
-      if (!skipBlankLines || i > rowStart) {
+      if (
+        !(
+          skipBlankLines &&
+          isBlankRecord(csvString.slice(rowStart, i), delimiter)
+        )
+      ) {
         row.push(current);
         yield row;
       }
