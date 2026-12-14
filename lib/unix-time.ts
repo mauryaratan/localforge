@@ -77,7 +77,7 @@ export interface TimestampInfo {
  */
 export const detectTimestampUnit = (timestamp: number): TimestampInfo => {
   const absValue = Math.abs(timestamp);
-  const digits = absValue.toString().length;
+  const digits = Math.trunc(absValue).toString().length;
 
   if (digits <= 10) {
     return { unit: "seconds", digits: 10, label: "Seconds" };
@@ -732,84 +732,98 @@ export const getAllTimezones = (): string[] => {
   }
 };
 
-/**
- * Parse input based on selected format
- */
+type ParsedTime =
+  | { success: true; timestamp: number; timestampText: string; date: Date }
+  | { success: false; error: string };
+
+const NANOS_PER_UNIT: Record<TimestampUnit, bigint> = {
+  seconds: BigInt(1_000_000_000),
+  milliseconds: BigInt(1_000_000),
+  microseconds: BigInt(1000),
+  nanoseconds: BigInt(1),
+};
+
+// Match Math.floor for pre-epoch values. BigInt division truncates toward zero.
+const floorDivide = (value: bigint, divisor: bigint) =>
+  value / divisor - BigInt(value % divisor < 0);
+
+const convertInstant = (nanos: bigint, unit: TimestampUnit): ParsedTime => {
+  const date = new Date(
+    Number(floorDivide(nanos, NANOS_PER_UNIT.milliseconds))
+  );
+  if (Number.isNaN(date.getTime())) {
+    return {
+      success: false,
+      error: "Timestamp is outside the supported date range",
+    };
+  }
+  const output = floorDivide(nanos, NANOS_PER_UNIT[unit]);
+  return {
+    success: true,
+    date,
+    timestamp: Number(output),
+    timestampText: output.toString(),
+  };
+};
+
+const parseCalendarDate = (input: string, unit: TimestampUnit): ParsedTime => {
+  const ms = Date.parse(input);
+  if (!Number.isFinite(ms)) {
+    return { success: false, error: "Invalid date" };
+  }
+  return convertInstant(BigInt(ms) * NANOS_PER_UNIT.milliseconds, unit);
+};
+
 export const parseInput = (
   input: string,
   format: InputFormat,
   unit: TimestampUnit = "seconds"
-): { success: boolean; timestamp?: number; error?: string } => {
+): ParsedTime => {
   const trimmed = input.trim();
-
   if (!trimmed) {
     return { success: false, error: "Empty input" };
   }
-
-  switch (format) {
-    case "iso8601": {
-      const date = new Date(trimmed);
-      if (Number.isNaN(date.getTime())) {
-        return { success: false, error: "Invalid ISO 8601 date" };
-      }
-      return {
-        success: true,
-        timestamp: fromMilliseconds(date.getTime(), unit),
-      };
-    }
-
-    case "seconds": {
-      // Check for expression first
-      if (/\bnow\b|\d+[smhdw]$|[+\-*/]/.test(trimmed)) {
-        const exprResult = parseTimestampExpression(trimmed, unit);
-        if (exprResult.success && exprResult.value !== undefined) {
-          return { success: true, timestamp: exprResult.value };
-        }
-      }
-      const num = Number(trimmed);
-      if (Number.isNaN(num)) {
-        return { success: false, error: "Invalid number" };
-      }
-      return { success: true, timestamp: Math.floor(num) };
-    }
-
-    case "milliseconds": {
-      // Check for expression first
-      if (/\bnow\b|\d+[smhdw]$|[+\-*/]/.test(trimmed)) {
-        const exprResult = parseTimestampExpression(trimmed, unit);
-        if (exprResult.success && exprResult.value !== undefined) {
-          return { success: true, timestamp: exprResult.value };
-        }
-      }
-      const num = Number(trimmed);
-      if (Number.isNaN(num)) {
-        return { success: false, error: "Invalid number" };
-      }
-      return { success: true, timestamp: fromMilliseconds(num, unit) };
-    }
-    default: {
-      // Try expression parsing first (handles "now", math operators)
-      const exprResult = parseTimestampExpression(trimmed, unit);
-      if (exprResult.success && exprResult.value !== undefined) {
-        return { success: true, timestamp: exprResult.value };
-      }
-
-      // Try as number
-      const num = Number(trimmed);
-      if (!Number.isNaN(num)) {
-        return { success: true, timestamp: Math.floor(num) };
-      }
-
-      // Try as date string
-      const date = new Date(trimmed);
-      if (!Number.isNaN(date.getTime())) {
-        return {
-          success: true,
-          timestamp: fromMilliseconds(date.getTime(), unit),
-        };
-      }
-
-      return { success: false, error: "Could not parse input" };
-    }
+  // Dates such as 2024-10-20 must not be evaluated as subtraction.
+  if (
+    format === "iso8601" ||
+    (format === "auto" &&
+      /^\d{4}[-/]\d{1,2}[-/]\d{1,2}(?:$|[T\s])/i.test(trimmed))
+  ) {
+    return parseCalendarDate(trimmed, unit);
   }
+
+  const numeric = trimmed.match(/^([+-]?)(\d+)(?:\.(\d+))?$/);
+  if (numeric) {
+    const [, sign, digits, fraction = ""] = numeric;
+    const whole = Number(digits);
+    if (!Number.isFinite(whole)) {
+      return { success: false, error: "Invalid number" };
+    }
+    const source = format === "auto" ? detectTimestampUnit(whole).unit : format;
+    const scale = NANOS_PER_UNIT[source];
+    const decimals = scale.toString().length - 1;
+    const nanos =
+      BigInt(digits) * scale +
+      BigInt(fraction.slice(0, decimals).padEnd(decimals, "0"));
+    return convertInstant(sign === "-" ? -nanos : nanos, unit);
+  }
+
+  const base = trimmed.match(/^[+-]?(\d+)/);
+  let source: TimestampUnit = unit;
+  if (format !== "auto") {
+    source = format;
+  } else if (base) {
+    source = detectTimestampUnit(Number(base[1])).unit;
+  }
+  const expression = parseTimestampExpression(trimmed, source);
+  if (expression.success && expression.value !== undefined) {
+    return convertInstant(
+      BigInt(expression.value) * NANOS_PER_UNIT[source],
+      unit
+    );
+  }
+  if (format === "auto" && /[a-z]/i.test(trimmed)) {
+    return parseCalendarDate(trimmed, unit);
+  }
+  return { success: false, error: "Could not parse input" };
 };

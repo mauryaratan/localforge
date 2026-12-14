@@ -471,6 +471,51 @@ describe("formatInTimezone", () => {
 });
 
 describe("parseInput", () => {
+  it.each([
+    "1704067200",
+    "1704067200000",
+    "1704067200000000",
+    "1704067200000000000",
+  ])("recognizes the input unit of %s independently of output", (input) => {
+    expect(parseInput(input, "auto", "milliseconds")).toMatchObject({
+      success: true,
+      timestamp: 1_704_067_200_000,
+      date: new Date("2024-01-01T00:00:00Z"),
+    });
+  });
+
+  it("keeps the same instant across units, including sub-second precision", () => {
+    expect(
+      parseInput("1704067200.123", "seconds", "milliseconds")
+    ).toMatchObject({ timestamp: 1_704_067_200_123 });
+    expect(
+      parseInput("1704067200123456789", "auto", "nanoseconds")
+    ).toMatchObject({
+      timestampText: "1704067200123456789",
+      date: new Date("2024-01-01T00:00:00.123Z"),
+    });
+    expect(parseInput("-1", "milliseconds")).toMatchObject({
+      timestamp: -1,
+      date: new Date(-1),
+    });
+  });
+
+  it("distinguishes dates and arithmetic and rejects impossible timestamps", () => {
+    expect(parseInput("2024-10-20", "auto")).toMatchObject({
+      date: new Date("2024-10-20T00:00:00Z"),
+    });
+    expect(parseInput("1704067200+1h", "auto", "milliseconds")).toMatchObject({
+      timestamp: 1_704_070_800_000,
+    });
+    expect(
+      parseInput("1704067200000-1h", "milliseconds", "seconds")
+    ).toMatchObject({ timestamp: 1_704_063_600 });
+    expect(parseInput("999999999999999999999999999", "auto").success).toBe(
+      false
+    );
+    expect(parseInput("Infinity", "seconds").success).toBe(false);
+  });
+
   it("should auto-detect timestamp", () => {
     const result = parseInput("1704067200", "auto");
     expect(result.success).toBe(true);

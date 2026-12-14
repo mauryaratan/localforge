@@ -52,7 +52,6 @@ import {
   type TimestampUnit,
   type TimezoneMode,
   type TimezoneResult,
-  toMilliseconds,
 } from "@/lib/unix-time";
 import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
@@ -62,12 +61,13 @@ const STORAGE_KEY_UNIT = "devtools:unix-time:unit";
 const STORAGE_KEY_TIMEZONE = "devtools:unix-time:timezone";
 const STORAGE_KEY_EXTRA_TZ = "devtools:unix-time:extra-tz";
 
-const UNIT_OPTIONS: { value: TimestampUnit; label: string }[] = [
-  { value: "seconds", label: "Seconds" },
-  { value: "milliseconds", label: "Milliseconds" },
-  { value: "microseconds", label: "Microseconds" },
-  { value: "nanoseconds", label: "Nanoseconds" },
-];
+const UNIT_OPTIONS: { value: TimestampUnit; label: string; symbol: string }[] =
+  [
+    { value: "seconds", label: "Seconds", symbol: "s" },
+    { value: "milliseconds", label: "Milliseconds", symbol: "ms" },
+    { value: "microseconds", label: "Microseconds", symbol: "µs" },
+    { value: "nanoseconds", label: "Nanoseconds", symbol: "ns" },
+  ];
 
 const FORMAT_OPTIONS: { value: InputFormat; label: string }[] = [
   { value: "auto", label: "Auto-detect" },
@@ -216,11 +216,8 @@ const UnixTimeConverterPage = () => {
   const parseResult = input.trim()
     ? parseInput(input, inputFormat, unit)
     : null;
-  const timestamp = parseResult?.success ? parseResult.timestamp : null;
-  const date =
-    timestamp !== null && timestamp !== undefined
-      ? new Date(toMilliseconds(timestamp, unit))
-      : null;
+  const timestamp = parseResult?.success ? parseResult.timestampText : null;
+  const date = parseResult?.success ? parseResult.date : null;
   const detailedRelative = date ? getDetailedRelativeTime(date) : null;
 
   // Format date for extra timezones
@@ -399,6 +396,7 @@ const UnixTimeConverterPage = () => {
                   <ToggleGroup size="sm" variant="outline">
                     {UNIT_OPTIONS.map((opt) => (
                       <ToggleGroupItem
+                        aria-label={opt.label}
                         aria-pressed={unit === opt.value}
                         className="cursor-pointer px-2"
                         key={opt.value}
@@ -406,7 +404,7 @@ const UnixTimeConverterPage = () => {
                         pressed={unit === opt.value}
                         value={opt.value}
                       >
-                        {opt.label.slice(0, 2)}
+                        {opt.symbol}
                       </ToggleGroupItem>
                     ))}
                   </ToggleGroup>
