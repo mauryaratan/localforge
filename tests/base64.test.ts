@@ -161,6 +161,13 @@ describe("decodeBase64 - Standard Mode", () => {
 });
 
 describe("decodeBase64 - URL-Safe Mode", () => {
+  it("ignores line wrapping before restoring URL-safe padding", () => {
+    expect(decodeBase64("SGVs\nbG8\n", "url-safe")).toEqual({
+      success: true,
+      data: "Hello",
+    });
+  });
+
   it("should decode url-safe base64 without padding", () => {
     const result = decodeBase64("QQ", "url-safe");
     expect(result.success).toBe(true);

@@ -68,11 +68,11 @@ export const decodeBase64 = (
   }
 
   try {
-    let base64 = input;
+    let base64 = input.replace(/[\t\n\f\r ]/g, "");
 
     if (mode === "url-safe") {
       // Convert from URL-safe Base64 back to standard
-      base64 = input.replace(/-/g, "+").replace(/_/g, "/");
+      base64 = base64.replace(/-/g, "+").replace(/_/g, "/");
       // Add padding if needed
       const padding = base64.length % 4;
       if (padding) {

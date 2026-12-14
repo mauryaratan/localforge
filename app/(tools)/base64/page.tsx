@@ -55,6 +55,7 @@ const Base64Page = () => {
         setEncodedText(result.data);
         setError(null);
       } else {
+        setEncodedText("");
         setError(result.error || "Encoding failed");
       }
     } else if (lastEdited === "encoded" && encodedText) {
@@ -63,6 +64,7 @@ const Base64Page = () => {
         setPlainText(result.data);
         setError(null);
       } else {
+        setPlainText("");
         setError(result.error || "Decoding failed");
       }
     }
@@ -76,6 +78,7 @@ const Base64Page = () => {
       setEncodedText(result.data);
       setError(null);
     } else {
+      setEncodedText("");
       setError(result.error || "Encoding failed");
     }
   };
@@ -88,6 +91,7 @@ const Base64Page = () => {
       setPlainText(result.data);
       setError(null);
     } else {
+      setPlainText("");
       setError(result.error || "Invalid Base64");
     }
   };

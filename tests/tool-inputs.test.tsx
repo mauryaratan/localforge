@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import Base64Page from "@/app/(tools)/base64/page";
 import JsonCsvPage from "@/app/(tools)/json-csv/page";
 import JsonFormatterPage from "@/app/(tools)/json-formatter/page";
 import URLParserPage from "@/app/(tools)/url-parser/page";
@@ -9,6 +10,20 @@ afterEach(() => {
   cleanup();
   flushScheduledStorageWrites();
   vi.unstubAllGlobals();
+});
+
+it("does not offer a stale Base64 result after an invalid edit", () => {
+  vi.stubGlobal("localStorage", undefined);
+  render(<Base64Page />);
+  const encoded = screen.getByLabelText("Base64 encoded input");
+  const plain = screen.getByLabelText<HTMLTextAreaElement>("Plain text input");
+  fireEvent.change(encoded, { target: { value: "dGVzdA==" } });
+  expect(plain.value).toBe("test");
+  fireEvent.change(encoded, { target: { value: "invalid!" } });
+  expect(plain.value).toBe("");
+  expect(
+    screen.getByLabelText<HTMLButtonElement>("Copy plain text").disabled
+  ).toBe(true);
 });
 
 it.each([
