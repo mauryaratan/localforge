@@ -71,7 +71,7 @@ export const PdfSourceCard = ({
           icon={file ? Pdf01Icon : FileUploadIcon}
         />
         <div className="space-y-1">
-          <p className="font-medium text-sm">
+          <p className="break-all font-medium text-sm">
             {file ? file.name : "Drop a PDF here"}
           </p>
           <p className="text-muted-foreground text-xs">
@@ -83,7 +83,8 @@ export const PdfSourceCard = ({
       </button>
       <Input
         accept=".pdf,application/pdf"
-        className="sr-only"
+        aria-label="PDF file"
+        className="hidden"
         onChange={onInputChange}
         ref={inputRef}
         type="file"

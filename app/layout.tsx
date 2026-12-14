@@ -51,7 +51,7 @@ export const metadata: Metadata = {
   creator: siteConfig.creator,
   category: "developer tools",
   alternates: {
-    canonical: "/",
+    canonical: "./",
   },
   openGraph: {
     type: "website",

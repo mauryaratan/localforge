@@ -405,7 +405,7 @@ const CsvFileSplitterPage = () => {
                 icon={file ? ScissorIcon : FileUploadIcon}
               />
               <div className="space-y-1">
-                <p className="font-medium text-sm">
+                <p className="break-all font-medium text-sm">
                   {file ? file.name : "Drop a CSV file here"}
                 </p>
                 <p className="text-muted-foreground text-xs">
@@ -417,7 +417,8 @@ const CsvFileSplitterPage = () => {
             </button>
             <Input
               accept=".csv,text/csv"
-              className="sr-only"
+              aria-label="CSV file"
+              className="hidden"
               onChange={handleInputChange}
               ref={inputRef}
               type="file"
