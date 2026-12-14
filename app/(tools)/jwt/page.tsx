@@ -48,7 +48,7 @@ import {
   validateJSON,
   verifyJWT,
 } from "@/lib/jwt";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY = "devtools:jwt:input";
 const STORAGE_SECRET_KEY = "devtools:jwt:secret";
@@ -85,8 +85,8 @@ const JWTPage = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const savedToken = localStorage.getItem(STORAGE_KEY);
-    const savedSecret = localStorage.getItem(STORAGE_SECRET_KEY);
+    const savedToken = getStorageValue(STORAGE_KEY);
+    const savedSecret = getStorageValue(STORAGE_SECRET_KEY);
 
     if (savedToken) {
       setToken(savedToken);

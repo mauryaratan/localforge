@@ -20,8 +20,7 @@ import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 const STORAGE_KEY = "devtools:url-parser:input";
 
 const URLParserPage = () => {
-  // Use lazy state initialization - function runs only once on initial render
-  const [urlInput, setUrlInput] = useState(() => getStorageValue(STORAGE_KEY));
+  const [urlInput, setUrlInput] = useState("");
   const [parsed, setParsed] = useState<ParsedURL | null>(null);
   const { copied, handleCopy } = useCopiedState();
   const [showParams, setShowParams] = useState(true);
@@ -31,6 +30,7 @@ const URLParserPage = () => {
 
   // Mark as hydrated on mount
   useEffect(() => {
+    setUrlInput(getStorageValue(STORAGE_KEY));
     setIsHydrated(true);
   }, []);
 

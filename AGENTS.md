@@ -82,7 +82,7 @@ When adding a tool:
 ## `page.tsx`
 
 - Must include `"use client"` for interactive tools.
-- Use lazy state init for localStorage-backed inputs.
+- Restore saved inputs on mount with `getStorageValue`. Reading storage during SSR hydration causes mismatches on reload. Check with saved data and storage blocked.
 - Guard storage writes behind hydration.
 - Use `useMemo` only for genuinely expensive derived output.
 - Prefer responsive main content + sidebar pattern already used in repo.

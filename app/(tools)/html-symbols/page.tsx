@@ -28,7 +28,7 @@ import {
   type SymbolCategory,
   searchSymbols,
 } from "@/lib/html-symbols";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 type ViewMode = "grid" | "table";
 
@@ -52,9 +52,9 @@ const HTMLSymbolsPage = () => {
 
   // Load preferences from localStorage
   useEffect(() => {
-    const savedSearch = localStorage.getItem(STORAGE_KEY);
-    const savedView = localStorage.getItem(VIEW_MODE_KEY) as ViewMode | null;
-    const savedCategory = localStorage.getItem(
+    const savedSearch = getStorageValue(STORAGE_KEY);
+    const savedView = getStorageValue(VIEW_MODE_KEY) as ViewMode | null;
+    const savedCategory = getStorageValue(
       CATEGORY_KEY
     ) as SymbolCategory | null;
 

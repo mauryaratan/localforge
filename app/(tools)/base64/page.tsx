@@ -36,18 +36,8 @@ const EXAMPLE_STRINGS = [
 ];
 
 const Base64Page = () => {
-  // Use lazy state initialization - function runs only once on initial render
-  const [plainText, setPlainText] = useState(() =>
-    getStorageValue(STORAGE_KEY)
-  );
-  const [encodedText, setEncodedText] = useState(() => {
-    const saved = getStorageValue(STORAGE_KEY);
-    if (!saved) {
-      return "";
-    }
-    const result = encodeBase64(saved, "standard");
-    return result.success ? result.data : "";
-  });
+  const [plainText, setPlainText] = useState("");
+  const [encodedText, setEncodedText] = useState("");
   const [lastEdited, setLastEdited] = useState<"plain" | "encoded">("plain");
   const [mode, setMode] = useState<Base64Mode>("standard");
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +45,7 @@ const Base64Page = () => {
 
   // Mark as hydrated on mount
   useEffect(() => {
+    setPlainText(getStorageValue(STORAGE_KEY));
     setIsHydrated(true);
   }, []);
 

@@ -38,11 +38,12 @@ const formatName = (parts: CertificateNamePart[]) =>
   parts.map((part) => `${part.key}=${part.value}`).join(", ");
 
 const CertificateParserPage = () => {
-  const [input, setInput] = useState(() => getStorageValue(STORAGE_KEY_CERT));
+  const [input, setInput] = useState("");
   const [result, setResult] = useState<CertificateParseResult>(EMPTY_RESULT);
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
+    setInput(getStorageValue(STORAGE_KEY_CERT));
     setIsHydrated(true);
   }, []);
 

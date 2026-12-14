@@ -31,7 +31,7 @@ import {
   substituteRegex,
   testRegex,
 } from "@/lib/regex-tester";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY_PATTERN = "devtools:regex-tester:pattern";
 const STORAGE_KEY_TEST = "devtools:regex-tester:test";
@@ -47,9 +47,9 @@ const RegexTesterPage = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const savedPattern = localStorage.getItem(STORAGE_KEY_PATTERN);
-    const savedTest = localStorage.getItem(STORAGE_KEY_TEST);
-    const savedFlags = localStorage.getItem(STORAGE_KEY_FLAGS);
+    const savedPattern = getStorageValue(STORAGE_KEY_PATTERN);
+    const savedTest = getStorageValue(STORAGE_KEY_TEST);
+    const savedFlags = getStorageValue(STORAGE_KEY_FLAGS);
 
     if (savedPattern) {
       setPattern(savedPattern);

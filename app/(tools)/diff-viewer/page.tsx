@@ -42,12 +42,8 @@ const STORAGE_KEY_LEFT = "devtools:diff-viewer:left";
 const STORAGE_KEY_RIGHT = "devtools:diff-viewer:right";
 
 const DiffViewerPage = () => {
-  const [leftText, setLeftText] = useState(() =>
-    getStorageValue(STORAGE_KEY_LEFT)
-  );
-  const [rightText, setRightText] = useState(() =>
-    getStorageValue(STORAGE_KEY_RIGHT)
-  );
+  const [leftText, setLeftText] = useState("");
+  const [rightText, setRightText] = useState("");
   const [viewMode, setViewMode] = useState<"split" | "unified">("split");
   const [granularity, setGranularity] = useState<DiffGranularity>("lines");
   const [wrapLines, setWrapLines] = useState(true);
@@ -56,6 +52,8 @@ const DiffViewerPage = () => {
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
+    setLeftText(getStorageValue(STORAGE_KEY_LEFT));
+    setRightText(getStorageValue(STORAGE_KEY_RIGHT));
     setIsHydrated(true);
   }, []);
 

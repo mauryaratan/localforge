@@ -31,7 +31,7 @@ import {
   exampleSvgs,
   formatBytes,
 } from "@/lib/svg-css";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY = "devtools:svg-to-css:input";
 
@@ -56,7 +56,7 @@ const SvgToCssPage = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = getStorageValue(STORAGE_KEY);
     if (saved) {
       setInput(saved);
     }

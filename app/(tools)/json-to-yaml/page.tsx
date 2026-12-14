@@ -30,7 +30,7 @@ import {
   validateYaml,
   yamlToJson,
 } from "@/lib/json-yaml";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 type ConversionMode = "json-to-yaml" | "yaml-to-json";
 
@@ -49,8 +49,8 @@ const JsonYamlPage = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const savedInput = localStorage.getItem(STORAGE_KEY_INPUT);
-    const savedMode = localStorage.getItem(STORAGE_KEY_MODE) as ConversionMode;
+    const savedInput = getStorageValue(STORAGE_KEY_INPUT);
+    const savedMode = getStorageValue(STORAGE_KEY_MODE) as ConversionMode;
 
     if (savedMode === "json-to-yaml" || savedMode === "yaml-to-json") {
       setMode(savedMode);

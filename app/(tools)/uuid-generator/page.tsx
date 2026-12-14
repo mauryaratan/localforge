@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 import {
   type GeneratedId,
   generateIds,
@@ -62,7 +62,7 @@ const UuidGeneratorPage = () => {
 
   // Load settings from localStorage
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = getStorageValue(STORAGE_KEY);
     if (saved) {
       try {
         const settings: StoredSettings = JSON.parse(saved);

@@ -45,6 +45,21 @@ describe("scheduleStorageValue", () => {
     vi.unstubAllGlobals();
   });
 
+  it("restores the latest edit when navigating back before a flush", () => {
+    setStorageValue("draft", "old");
+    scheduleStorageValue("draft", "new");
+    expect(getStorageValue("draft")).toBe("new");
+    scheduleStorageValue("draft", "");
+    expect(getStorageValue("draft", "default")).toBe("default");
+  });
+
+  it("does not let a pending write undo an immediate clear", () => {
+    scheduleStorageValue("draft", "stale");
+    setStorageValue("draft", "");
+    vi.runAllTimers();
+    expect(getStorageValue("draft")).toBe("");
+  });
+
   it("debounces repeated writes to the same key", () => {
     scheduleStorageValue("devtools:test", "first", 300);
     scheduleStorageValue("devtools:test", "second", 300);

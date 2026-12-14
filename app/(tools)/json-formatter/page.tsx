@@ -48,11 +48,8 @@ const STORAGE_KEY_INPUT = "devtools:json-formatter:input";
 const STORAGE_KEY_PATH = "devtools:json-formatter:path";
 
 const JsonFormatterPage = () => {
-  // Use lazy state initialization - function runs only once on initial render
-  const [input, setInput] = useState(() => getStorageValue(STORAGE_KEY_INPUT));
-  const [pathQuery, setPathQuery] = useState(() =>
-    getStorageValue(STORAGE_KEY_PATH)
-  );
+  const [input, setInput] = useState("");
+  const [pathQuery, setPathQuery] = useState("");
   const [pathResult, setPathResult] = useState<string>("");
   const [pathError, setPathError] = useState<string | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
@@ -61,6 +58,8 @@ const JsonFormatterPage = () => {
 
   // Mark as hydrated on mount
   useEffect(() => {
+    setInput(getStorageValue(STORAGE_KEY_INPUT));
+    setPathQuery(getStorageValue(STORAGE_KEY_PATH));
     setIsHydrated(true);
   }, []);
 

@@ -29,15 +29,13 @@ const STORAGE_KEY_DATA = "devtools:json-schema-validator:data";
 const STORAGE_KEY_SCHEMA = "devtools:json-schema-validator:schema";
 
 const JsonSchemaValidatorPage = () => {
-  const [dataInput, setDataInput] = useState(() =>
-    getStorageValue(STORAGE_KEY_DATA)
-  );
-  const [schemaInput, setSchemaInput] = useState(() =>
-    getStorageValue(STORAGE_KEY_SCHEMA)
-  );
+  const [dataInput, setDataInput] = useState("");
+  const [schemaInput, setSchemaInput] = useState("");
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
+    setDataInput(getStorageValue(STORAGE_KEY_DATA));
+    setSchemaInput(getStorageValue(STORAGE_KEY_SCHEMA));
     setIsHydrated(true);
   }, []);
 

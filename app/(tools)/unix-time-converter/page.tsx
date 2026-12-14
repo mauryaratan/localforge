@@ -54,7 +54,7 @@ import {
   type TimezoneResult,
   toMilliseconds,
 } from "@/lib/unix-time";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY_INPUT = "devtools:unix-time:input";
 const STORAGE_KEY_FORMAT = "devtools:unix-time:format";
@@ -106,13 +106,11 @@ const UnixTimeConverterPage = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const savedInput = localStorage.getItem(STORAGE_KEY_INPUT);
-    const savedFormat = localStorage.getItem(STORAGE_KEY_FORMAT) as InputFormat;
-    const savedUnit = localStorage.getItem(STORAGE_KEY_UNIT) as TimestampUnit;
-    const savedTimezone = localStorage.getItem(
-      STORAGE_KEY_TIMEZONE
-    ) as TimezoneMode;
-    const savedExtraTz = localStorage.getItem(STORAGE_KEY_EXTRA_TZ);
+    const savedInput = getStorageValue(STORAGE_KEY_INPUT);
+    const savedFormat = getStorageValue(STORAGE_KEY_FORMAT) as InputFormat;
+    const savedUnit = getStorageValue(STORAGE_KEY_UNIT) as TimestampUnit;
+    const savedTimezone = getStorageValue(STORAGE_KEY_TIMEZONE) as TimezoneMode;
+    const savedExtraTz = getStorageValue(STORAGE_KEY_EXTRA_TZ);
 
     if (savedInput) {
       setInput(savedInput);

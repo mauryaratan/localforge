@@ -25,7 +25,7 @@ import {
   keyCodeTable,
   modifierSymbols,
 } from "@/lib/keycode";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY_HISTORY = "devtools:keycode:history";
 const MAX_HISTORY = 20;
@@ -37,7 +37,7 @@ const KeycodePage = () => {
 
   // Load history from localStorage
   useEffect(() => {
-    const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+    const savedHistory = getStorageValue(STORAGE_KEY_HISTORY);
     if (savedHistory) {
       try {
         setHistory(JSON.parse(savedHistory));

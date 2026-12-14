@@ -25,15 +25,13 @@ import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 const STORAGE_KEY = "devtools:cron-parser:input";
 
 const CronParserPage = () => {
-  // Use lazy state initialization - function runs only once on initial render
-  const [cronInput, setCronInput] = useState(() =>
-    getStorageValue(STORAGE_KEY)
-  );
+  const [cronInput, setCronInput] = useState("");
   const [parsed, setParsed] = useState<ParsedCron | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
 
   // Mark as hydrated on mount
   useEffect(() => {
+    setCronInput(getStorageValue(STORAGE_KEY));
     setIsHydrated(true);
   }, []);
 

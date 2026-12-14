@@ -81,12 +81,8 @@ const CsvFileSplitterPage = () => {
   const [file, setFile] = useState<File | null>(null);
   const [fileText, setFileText] = useState("");
   const [splitResult, setSplitResult] = useState<CsvSplitResult | null>(null);
-  const [targetMb, setTargetMb] = useState(() =>
-    getStorageValue(STORAGE_KEY_TARGET_MB, DEFAULT_TARGET_MB)
-  );
-  const [repeatHeader, setRepeatHeader] = useState(
-    () => getStorageValue(STORAGE_KEY_REPEAT_HEADER, "true") !== "false"
-  );
+  const [targetMb, setTargetMb] = useState(DEFAULT_TARGET_MB);
+  const [repeatHeader, setRepeatHeader] = useState(true);
   const [isHydrated, setIsHydrated] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [progress, setProgress] = useState<ProgressState>({
@@ -97,6 +93,8 @@ const CsvFileSplitterPage = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setTargetMb(getStorageValue(STORAGE_KEY_TARGET_MB, DEFAULT_TARGET_MB));
+    setRepeatHeader(getStorageValue(STORAGE_KEY_REPEAT_HEADER) !== "false");
     setIsHydrated(true);
   }, []);
 

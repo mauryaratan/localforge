@@ -25,7 +25,7 @@ import {
   getCharacterCount,
   getWordCount,
 } from "@/lib/string-case";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY = "devtools:string-case:input";
 
@@ -47,7 +47,7 @@ const StringCaseConverterPage = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = getStorageValue(STORAGE_KEY);
     if (saved) {
       setInput(saved);
     }

@@ -80,8 +80,7 @@ const EXAMPLE_CONTENT = [
 ];
 
 const QRCodePage = () => {
-  // Use lazy state initialization - function runs only once on initial render
-  const [content, setContent] = useState(() => getStorageValue(STORAGE_KEY));
+  const [content, setContent] = useState("");
   const [contentType, setContentType] = useState<QRContentType>("text");
   const [options, setOptions] = useState<QRGenerateOptions>(DEFAULT_OPTIONS);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -106,6 +105,7 @@ const QRCodePage = () => {
 
   // Mark as hydrated on mount
   useEffect(() => {
+    setContent(getStorageValue(STORAGE_KEY));
     setIsHydrated(true);
   }, []);
 

@@ -36,7 +36,7 @@ const EXAMPLE_STRINGS = [
 ];
 
 const HashGeneratorPage = () => {
-  const [input, setInput] = useState(() => getStorageValue(STORAGE_KEY));
+  const [input, setInput] = useState("");
   const [hashes, setHashes] = useState<AllHashesResult>({
     md5: "",
     sha1: "",
@@ -48,6 +48,7 @@ const HashGeneratorPage = () => {
   const [isCalculating, setIsCalculating] = useState(false);
 
   useEffect(() => {
+    setInput(getStorageValue(STORAGE_KEY));
     setIsHydrated(true);
   }, []);
 

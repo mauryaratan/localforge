@@ -12,7 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { useCopiedState } from "@/hooks/use-copied-state";
 import { decodeURLComponent, encodeURLComponent } from "@/lib/url-parser";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 const STORAGE_KEY = "devtools:url-encoder:input";
 
@@ -27,7 +27,7 @@ const URLEncoderPage = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = getStorageValue(STORAGE_KEY);
     if (saved) {
       setDecodedText(saved);
       setEncodedText(encodeURLComponent(saved));

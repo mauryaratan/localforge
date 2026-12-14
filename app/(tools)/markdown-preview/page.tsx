@@ -55,13 +55,13 @@ import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 const STORAGE_KEY_INPUT = "devtools:markdown-preview:input";
 
 const MarkdownPreviewPage = () => {
-  // Use lazy state initialization - function runs only once on initial render
-  const [input, setInput] = useState(() => getStorageValue(STORAGE_KEY_INPUT));
+  const [input, setInput] = useState("");
   const [isHydrated, setIsHydrated] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("split");
 
   // Mark as hydrated on mount
   useEffect(() => {
+    setInput(getStorageValue(STORAGE_KEY_INPUT));
     setIsHydrated(true);
   }, []);
 

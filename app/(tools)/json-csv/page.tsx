@@ -42,7 +42,7 @@ import {
   validateCsv,
   validateJson,
 } from "@/lib/json-csv";
-import { scheduleStorageValue } from "@/lib/utils";
+import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
 type ConversionMode = "json-to-csv" | "csv-to-json";
 
@@ -88,8 +88,8 @@ const JsonCsvPage = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const savedInput = localStorage.getItem(STORAGE_KEY_INPUT);
-    const savedMode = localStorage.getItem(STORAGE_KEY_MODE) as ConversionMode;
+    const savedInput = getStorageValue(STORAGE_KEY_INPUT);
+    const savedMode = getStorageValue(STORAGE_KEY_MODE) as ConversionMode;
 
     if (savedMode === "json-to-csv" || savedMode === "csv-to-json") {
       setMode(savedMode);

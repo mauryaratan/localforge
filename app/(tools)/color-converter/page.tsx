@@ -38,15 +38,13 @@ import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 const STORAGE_KEY = "devtools:color-converter:input";
 
 const ColorConverterPage = () => {
-  // Use lazy state initialization - function runs only once on initial render
-  const [colorInput, setColorInput] = useState(() =>
-    getStorageValue(STORAGE_KEY)
-  );
+  const [colorInput, setColorInput] = useState("");
   const [parsed, setParsed] = useState<ParsedColor | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
 
   // Mark as hydrated on mount
   useEffect(() => {
+    setColorInput(getStorageValue(STORAGE_KEY));
     setIsHydrated(true);
   }, []);
 
