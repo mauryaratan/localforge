@@ -469,8 +469,10 @@ export default function ImageCompressorPage() {
   if (!selectedJob) {
     return (
       <>
+        <h1 className="sr-only">Image Compressor</h1>
         <input
           accept="image/png,image/jpeg"
+          aria-label="Image files"
           className="hidden"
           multiple
           onChange={(e) => e.target.files && handleAddFiles(e.target.files)}
@@ -514,6 +516,7 @@ export default function ImageCompressorPage() {
 
   return (
     <>
+      <h1 className="sr-only">Image Compressor</h1>
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: container accepts drag-and-drop files across the workspace */}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: container accepts drag-and-drop files across the workspace */}
       <div
@@ -524,6 +527,7 @@ export default function ImageCompressorPage() {
       >
         <input
           accept="image/png,image/jpeg"
+          aria-label="Additional image files"
           className="hidden"
           multiple
           onChange={(e) => e.target.files && handleAddFiles(e.target.files)}

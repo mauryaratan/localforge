@@ -229,8 +229,10 @@ Generated with LocalForge Favicon Maker
   if (!sourceImage) {
     return (
       <>
+        <h1 className="sr-only">Favicon Maker</h1>
         <input
           accept="image/png,image/jpeg,image/jpg,image/svg+xml,image/webp,image/gif"
+          aria-label="Logo file"
           className="hidden"
           onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
           ref={inputRef}
@@ -274,6 +276,7 @@ Generated with LocalForge Favicon Maker
 
   return (
     <>
+      <h1 className="sr-only">Favicon Maker</h1>
       {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: container accepts drag-and-drop files across the workspace */}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: container accepts drag-and-drop files across the workspace */}
       <div
@@ -284,6 +287,7 @@ Generated with LocalForge Favicon Maker
       >
         <input
           accept="image/png,image/jpeg,image/jpg,image/svg+xml,image/webp,image/gif"
+          aria-label="Replacement logo file"
           className="hidden"
           onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
           ref={inputRef}
