@@ -181,6 +181,29 @@ describe("queryJsonPath", () => {
     expect((result.result as unknown[]).length).toBe(3);
   });
 
+  it("evaluates the remaining path after wildcards, filters and descent", () => {
+    expect(queryJsonPath(testJson, "$.products[*].name").result).toEqual([
+      "Laptop",
+      "Mouse",
+      "Keyboard",
+    ]);
+    expect(
+      queryJsonPath(testJson, "$.products[?(@.price<100)].name").result
+    ).toEqual(["Mouse", "Keyboard"]);
+    expect(queryJsonPath(testJson, "$..products[0].name").result).toBe(
+      "Laptop"
+    );
+    expect(
+      queryJsonPath('[{"v":[1,2]},{"v":false},{},{"v":null}]', "$[*].v").result
+    ).toEqual([[1, 2], false, null]);
+  });
+
+  it("uses only the supplied JSON keys for lookups and sorting", () => {
+    expect(queryJsonPath("{}", "$.constructor").matchCount).toBe(0);
+    const data = '{"z":0,"__proto__":"value"}';
+    expect(JSON.parse(sortJsonKeys(data).output)).toEqual(JSON.parse(data));
+  });
+
   it("should perform recursive descent search", () => {
     const result = queryJsonPath(testJson, "$..name");
     expect(result.success).toBe(true);
