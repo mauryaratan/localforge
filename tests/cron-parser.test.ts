@@ -29,6 +29,14 @@ describe("parseCron", () => {
       expect(result.error).toContain("Expected 5 fields");
     });
 
+    it.each([
+      "1-2-3",
+      "*/2/3",
+      "1-3-5/2",
+    ])("rejects malformed field %s", (field) => {
+      expect(parseCron(`${field} * * * *`).isValid).toBe(false);
+    });
+
     it("should return error for invalid minute value", () => {
       const result = parseCron("60 * * * *");
       expect(result.isValid).toBe(false);
@@ -238,6 +246,25 @@ describe("parseCron", () => {
 
     afterEach(() => {
       vi.useRealTimers();
+    });
+
+    it("retains both hour and minute constraints in step descriptions", () => {
+      expect(parseCron("*/15 9-17 * * *").description).toContain(
+        "9 through 17"
+      );
+      expect(parseCron("30 */2 * * *").description).toContain("minute 30");
+      expect(parseCron("0 0 1 * MON").description).toContain("or on Monday");
+    });
+
+    it("finds all five annual and leap-day runs", () => {
+      expect(
+        parseCron("0 0 1 JAN *").nextRuns.map((date) => date.getFullYear())
+      ).toEqual([2025, 2026, 2027, 2028, 2029]);
+      vi.setSystemTime(new Date("2096-03-01T00:00:00"));
+      expect(
+        parseCron("0 0 29 FEB *").nextRuns.map((date) => date.getFullYear())
+      ).toEqual([2104, 2108, 2112, 2116, 2120]);
+      expect(parseCron("0 0 31 FEB *").nextRuns).toEqual([]);
     });
 
     it("should calculate next runs for every minute", () => {

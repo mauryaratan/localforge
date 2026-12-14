@@ -138,6 +138,9 @@ const parseFieldValue = (
 
   for (const part of parts) {
     const trimmed = part.trim();
+    if (trimmed.split("/").length > 2 || trimmed.split("-").length > 2) {
+      return { values: [], error: `Invalid field: ${trimmed}` };
+    }
 
     // Handle wildcard
     if (trimmed === "*") {
@@ -154,7 +157,7 @@ const parseFieldValue = (
         ? Number.parseInt(stepStr, 10)
         : Number.NaN;
 
-      if (Number.isNaN(step) || step <= 0) {
+      if (!Number.isSafeInteger(step) || step <= 0) {
         return { values: [], error: `Invalid step value: ${stepStr}` };
       }
 
@@ -243,7 +246,7 @@ const describeField = (value: string, config: FieldConfig): string => {
   }
 
   // Check if it's a step pattern
-  if (value.includes("/")) {
+  if (value.includes("/") && !value.includes(",")) {
     const step = value.split("/")[1];
     if (value.startsWith("*")) {
       return `every ${step} ${config.name.toLowerCase()}${Number.parseInt(step, 10) > 1 ? "s" : ""}`;
@@ -300,12 +303,22 @@ const generateDescription = (fields: CronField[]): string => {
     parts.push("Every minute");
   } else if (minute.value === "0" && hour.value === "*") {
     parts.push("Every hour");
-  } else if (minute.value.includes("/") && minute.value.startsWith("*")) {
-    const step = minute.value.split("/")[1];
-    parts.push(`Every ${step} minutes`);
-  } else if (hour.value.includes("/") && hour.value.startsWith("*")) {
-    const step = hour.value.split("/")[1];
-    parts.push(`Every ${step} hours`);
+  } else if (
+    minute.value === "*" ||
+    (minute.value.startsWith("*/") && !minute.value.includes(","))
+  ) {
+    parts.push(
+      minute.value === "*"
+        ? "Every minute"
+        : `Every ${minute.value.slice(2)} minutes`
+    );
+    if (hour.value !== "*") {
+      parts.push(`during hours ${hour.description}`);
+    }
+  } else if (hour.value.startsWith("*/") && !hour.value.includes(",")) {
+    parts.push(
+      `Every ${hour.value.slice(2)} hours at minute ${minute.description}`
+    );
   } else {
     const minParsed = parseFieldValue(minute.value, FIELD_CONFIGS[0]);
     const hourParsed = parseFieldValue(hour.value, FIELD_CONFIGS[1]);
@@ -346,7 +359,7 @@ const generateDescription = (fields: CronField[]): string => {
   } else if (hasDayConstraint) {
     parts.push(`on day ${dayOfMonth.description}`);
     if (hasDayOfWeekConstraint) {
-      parts.push(`and on ${dayOfWeek.description}`);
+      parts.push(`or on ${dayOfWeek.description}`);
     }
   }
 
@@ -366,9 +379,7 @@ const calculateNextRuns = (fields: CronField[], count = 5): Date[] => {
   }
 
   const runs: Date[] = [];
-  const now = new Date();
-  const current = new Date(now);
-  current.setSeconds(0, 0);
+  const current = new Date((Math.floor(Date.now() / 60_000) + 1) * 60_000);
 
   const minuteVals = parseFieldValue(fields[0].value, FIELD_CONFIGS[0]).values;
   const hourVals = parseFieldValue(fields[1].value, FIELD_CONFIGS[1]).values;
@@ -386,9 +397,7 @@ const calculateNextRuns = (fields: CronField[], count = 5): Date[] => {
   const dayOfWeekRestricted =
     dayOfWeekVals.length !== FIELD_CONFIGS[4].max - FIELD_CONFIGS[4].min + 1;
 
-  const matchesCron = (date: Date): boolean => {
-    const minute = date.getMinutes();
-    const hour = date.getHours();
+  const matchesDay = (date: Date): boolean => {
     const dayOfMonth = date.getDate();
     const month = date.getMonth() + 1;
     const dayOfWeek = date.getDay();
@@ -405,25 +414,24 @@ const calculateNextRuns = (fields: CronField[], count = 5): Date[] => {
       dayMatches = dayOfWeekMatches;
     }
 
-    return (
-      minuteVals.includes(minute) &&
-      hourVals.includes(hour) &&
-      monthVals.includes(month) &&
-      dayMatches
-    );
+    return monthVals.includes(month) && dayMatches;
   };
 
-  // Search for next runs (limit iterations to prevent infinite loops)
-  const maxIterations = 525_600; // ~1 year in minutes
-  let iterations = 0;
-
-  while (runs.length < count && iterations < maxIterations) {
-    current.setMinutes(current.getMinutes() + 1);
-    iterations++;
-
-    if (matchesCron(current)) {
+  // Allow five leap days even across a skipped century leap year. Skip
+  // unmatched dates in one step so impossible schedules also finish quickly.
+  const lastYear = current.getFullYear() + (count + 1) * 4;
+  while (runs.length < count && current.getFullYear() <= lastYear) {
+    if (!matchesDay(current)) {
+      current.setHours(24, 0, 0, 0);
+      continue;
+    }
+    if (
+      minuteVals.includes(current.getMinutes()) &&
+      hourVals.includes(current.getHours())
+    ) {
       runs.push(new Date(current));
     }
+    current.setTime(current.getTime() + 60_000);
   }
 
   return runs;
