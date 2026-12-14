@@ -5,6 +5,22 @@ const TIME_FORMAT_REGEX = /2:30\s*PM/i;
 
 describe("parseCron", () => {
   describe("validation", () => {
+    it.each([
+      "1-2-3",
+      "*/5/3",
+      "1-2-3/5",
+    ])("rejects malformed field %s", (field) => {
+      expect(parseCron(`${field} * * * *`).isValid).toBe(false);
+    });
+
+    it("includes time restrictions and explains day alternatives", () => {
+      expect(parseCron("*/15 9-17 * * *").description).toContain(
+        "9 through 17"
+      );
+      expect(parseCron("30 */2 * * *").description).toContain("minute 30");
+      expect(parseCron("0 0 1 * MON").description).toContain("or on Monday");
+    });
+
     it("should return error for empty string", () => {
       const result = parseCron("");
       expect(result.isValid).toBe(false);
@@ -238,6 +254,17 @@ describe("parseCron", () => {
 
     afterEach(() => {
       vi.useRealTimers();
+    });
+
+    it("finds all five annual and leap-day executions", () => {
+      expect(
+        parseCron("0 0 1 JAN *").nextRuns.map((d) => d.getFullYear())
+      ).toEqual([2025, 2026, 2027, 2028, 2029]);
+      vi.setSystemTime(new Date("2096-03-01T00:00:00"));
+      expect(
+        parseCron("0 0 29 FEB *").nextRuns.map((d) => d.getFullYear())
+      ).toEqual([2104, 2108, 2112, 2116, 2120]);
+      expect(parseCron("0 0 31 FEB *").nextRuns).toEqual([]);
     });
 
     it("should calculate next runs for every minute", () => {
