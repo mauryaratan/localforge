@@ -422,9 +422,10 @@ const CsvFileSplitterPage = () => {
                 </p>
               </div>
             </button>
-            <Input
+            <input
               accept=".csv,text/csv"
-              className="sr-only"
+              aria-label="CSV file"
+              hidden
               onChange={handleInputChange}
               ref={inputRef}
               type="file"

@@ -77,7 +77,13 @@ const KeycodePage = () => {
         return;
       }
 
-      event.preventDefault();
+      // Show Tab and activation keys without blocking keyboard navigation.
+      if (
+        event.key !== "Tab" &&
+        !target.closest?.("button, a, [role='button']")
+      ) {
+        event.preventDefault();
+      }
 
       const info = keyboardEventToInfo(event, "keydown");
       setCurrentKey(info);

@@ -291,7 +291,7 @@ const QRCodePage = () => {
           </TabsList>
 
           {/* Generate Tab */}
-          <TabsContent className="mt-4" value="generate">
+          <TabsContent className="mt-4" keepMounted value="generate">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
               {/* Input & Options Section */}
               <div className="flex flex-1 flex-col gap-4">

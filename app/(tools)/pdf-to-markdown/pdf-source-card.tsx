@@ -15,7 +15,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { formatPdfFileSize } from "@/lib/pdf-to-markdown";
 import { cn } from "@/lib/utils";
 
@@ -81,9 +80,10 @@ export const PdfSourceCard = ({
           </p>
         </div>
       </button>
-      <Input
+      <input
         accept=".pdf,application/pdf"
-        className="sr-only"
+        aria-label="PDF file"
+        hidden
         onChange={onInputChange}
         ref={inputRef}
         type="file"
