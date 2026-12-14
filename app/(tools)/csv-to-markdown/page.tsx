@@ -98,7 +98,7 @@ const CsvToMarkdownPage = () => {
     link.href = url;
     link.download = `${fileName.replace(fileExtension, "") || "table"}.md`;
     link.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (
