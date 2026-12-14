@@ -514,7 +514,7 @@ export const buildJsonTree = (data: unknown, path = "$"): TreeNode[] => {
     return node;
   };
 
-  if (data === null || data === undefined) {
+  if (data === undefined) {
     return [];
   }
 
@@ -524,7 +524,7 @@ export const buildJsonTree = (data: unknown, path = "$"): TreeNode[] => {
     );
   }
 
-  if (typeof data === "object") {
+  if (data !== null && typeof data === "object") {
     return Object.entries(data as Record<string, unknown>).map(([key, value]) =>
       buildNode(key, value, `${path}.${key}`)
     );

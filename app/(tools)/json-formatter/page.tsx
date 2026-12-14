@@ -70,16 +70,16 @@ const JsonFormatterPage = () => {
 
   // Formatted output
   const formattedOutput = useMemo(() => {
-    if (!(validation.isValid && validation.parsed)) {
+    if (!validation.isValid) {
       return "";
     }
     const result = formatJson(input, indentSize);
     return result.success ? result.output : "";
-  }, [input, indentSize, validation.isValid, validation.parsed]);
+  }, [input, indentSize, validation.isValid]);
 
   // JSON stats
   const stats = useMemo(() => {
-    if (!(validation.isValid && validation.parsed)) {
+    if (!validation.isValid) {
       return null;
     }
     return getJsonStats(validation.parsed);
@@ -87,7 +87,7 @@ const JsonFormatterPage = () => {
 
   // Tree nodes
   const treeNodes = useMemo(() => {
-    if (!(validation.isValid && validation.parsed)) {
+    if (!validation.isValid) {
       return [];
     }
     return buildJsonTree(validation.parsed);
@@ -95,7 +95,7 @@ const JsonFormatterPage = () => {
 
   // Available paths for suggestions
   const availablePaths = useMemo(() => {
-    if (!(validation.isValid && validation.parsed)) {
+    if (!validation.isValid) {
       return [];
     }
     return getAllPaths(validation.parsed).slice(0, 50);

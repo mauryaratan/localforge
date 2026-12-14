@@ -7,7 +7,7 @@ import {
   Delete02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,86 +15,58 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useCopiedState } from "@/hooks/use-copied-state";
 import { useStoredInput } from "@/hooks/use-stored-input";
-import { buildURL, type ParsedURL, parseURL } from "@/lib/url-parser";
+import { buildURL, parseURL } from "@/lib/url-parser";
 
 const STORAGE_KEY = "devtools:url-parser:input";
 
+interface ParameterRow {
+  id: string;
+  key: string;
+  value: string;
+}
+
 const URLParserPage = () => {
   const [urlInput, setUrlInput] = useStoredInput(STORAGE_KEY);
-  const [parsed, setParsed] = useState<ParsedURL | null>(null);
   const { copied, handleCopy } = useCopiedState();
   const [showParams, setShowParams] = useState(true);
-  const searchParamKeysRef = useRef(new WeakMap<object, string>());
-  const searchParamKeyCountRef = useRef(0);
+  const nextId = useRef(0);
+  const [draft, setDraft] = useState<ParameterRow[] | null>(null);
+  const parsed = urlInput ? parseURL(urlInput) : null;
+  // Preserve row identity and unfinished keys when rebuilding the URL.
+  const rows =
+    draft ??
+    parsed?.searchParams.map((param, index) => ({
+      ...param,
+      id: `original-${index}`,
+    })) ??
+    [];
 
-  // Parse URL when input changes
-  useEffect(() => {
-    if (urlInput) {
-      const result = parseURL(urlInput);
-      setParsed(result);
-    } else {
-      setParsed(null);
-    }
-  }, [urlInput]);
+  const handleUrlChange = (value: string) => {
+    setDraft(null);
+    setUrlInput(value);
+  };
 
-  const handleClearInput = useCallback(() => {
-    setUrlInput("");
-    setParsed(null);
-  }, [setUrlInput]);
-
-  const handleUpdateParam = useCallback(
-    (index: number, field: "key" | "value", newValue: string) => {
-      if (!parsed) {
-        return;
-      }
-
-      const newParams = [...parsed.searchParams];
-      newParams[index] = { ...newParams[index], [field]: newValue };
-
-      const updated = { ...parsed, searchParams: newParams };
-      setParsed(updated);
-      setUrlInput(buildURL(updated));
-    },
-    [parsed, setUrlInput]
-  );
-
-  const handleRemoveParam = useCallback(
-    (index: number) => {
-      if (!parsed) {
-        return;
-      }
-
-      const newParams = parsed.searchParams.filter((_, i) => i !== index);
-      const updated = { ...parsed, searchParams: newParams };
-      setParsed(updated);
-      setUrlInput(buildURL(updated));
-    },
-    [parsed, setUrlInput]
-  );
-
-  const handleAddParam = useCallback(() => {
+  const handleRowsChange = (searchParams: ParameterRow[]) => {
     if (!parsed) {
       return;
     }
+    setDraft(searchParams);
+    setUrlInput(buildURL({ ...parsed, searchParams }));
+  };
 
-    const newParams = [...parsed.searchParams, { key: "", value: "" }];
-    const updated = { ...parsed, searchParams: newParams };
-    setParsed(updated);
-  }, [parsed]);
+  const handleUpdateParam = (
+    index: number,
+    field: "key" | "value",
+    value: string
+  ) => {
+    const updated = [...rows];
+    updated[index] = { ...updated[index], [field]: value };
+    handleRowsChange(updated);
+  };
 
-  const getSearchParamKey = useCallback(
-    (param: ParsedURL["searchParams"][number]) => {
-      const existingKey = searchParamKeysRef.current.get(param);
-      if (existingKey) {
-        return existingKey;
-      }
-
-      const nextKey = `param-${searchParamKeyCountRef.current++}`;
-      searchParamKeysRef.current.set(param, nextKey);
-      return nextKey;
-    },
-    []
-  );
+  const handleAddParam = () => {
+    setDraft([...rows, { id: `new-${nextId.current++}`, key: "", value: "" }]);
+  };
 
   const urlComponents = parsed?.isValid
     ? [
@@ -131,7 +103,7 @@ const URLParserPage = () => {
               <Input
                 aria-label="URL input"
                 className="pr-8"
-                onChange={(e) => setUrlInput(e.target.value)}
+                onChange={(e) => handleUrlChange(e.target.value)}
                 placeholder="https://example.com/path?key=value#section"
                 type="url"
                 value={urlInput}
@@ -140,7 +112,7 @@ const URLParserPage = () => {
                 <Button
                   aria-label="Clear input"
                   className="absolute top-1/2 right-1 -translate-y-1/2"
-                  onClick={handleClearInput}
+                  onClick={() => handleUrlChange("")}
                   size="icon-xs"
                   tabIndex={0}
                   variant="ghost"
@@ -216,10 +188,9 @@ const URLParserPage = () => {
         <Card>
           <CardHeader className="border-b">
             <div className="flex items-center justify-between">
-              <CardTitle>
-                Query Parameters ({parsed.searchParams.length})
-              </CardTitle>
+              <CardTitle>Query Parameters ({rows.length})</CardTitle>
               <Button
+                aria-expanded={showParams}
                 aria-label={showParams ? "Collapse" : "Expand"}
                 onClick={() => setShowParams(!showParams)}
                 size="icon-xs"
@@ -235,12 +206,12 @@ const URLParserPage = () => {
           </CardHeader>
           {showParams && (
             <CardContent className="pt-4">
-              {parsed.searchParams.length > 0 ? (
+              {rows.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  {parsed.searchParams.map((param, index) => (
+                  {rows.map((param, index) => (
                     <div
                       className="flex items-center gap-2 rounded-sm bg-muted/50 p-2"
-                      key={getSearchParamKey(param)}
+                      key={param.id}
                     >
                       <Input
                         aria-label={`Parameter ${index + 1} key`}
@@ -262,19 +233,20 @@ const URLParserPage = () => {
                         value={param.value}
                       />
                       <CopyButton
-                        copied={copied[`param-${index}`]}
+                        copied={copied[param.id]}
                         label="Copy parameter"
                         onCopy={() =>
-                          handleCopy(
-                            `${param.key}=${param.value}`,
-                            `param-${index}`
-                          )
+                          handleCopy(`${param.key}=${param.value}`, param.id)
                         }
                         size="icon-xs"
                       />
                       <Button
                         aria-label="Remove parameter"
-                        onClick={() => handleRemoveParam(index)}
+                        onClick={() =>
+                          handleRowsChange(
+                            rows.filter((row) => row.id !== param.id)
+                          )
+                        }
                         size="icon-xs"
                         tabIndex={0}
                         variant="ghost"

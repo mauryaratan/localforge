@@ -308,9 +308,9 @@ describe("buildJsonTree", () => {
     expect(tree[1].value).toBe(false);
   });
 
-  it("should return empty array for null input", () => {
+  it("renders a valid null root as a value", () => {
     const tree = buildJsonTree(null);
-    expect(tree).toEqual([]);
+    expect(tree).toMatchObject([{ type: "null", value: null, path: "$" }]);
   });
 
   it("should return empty array for undefined input", () => {

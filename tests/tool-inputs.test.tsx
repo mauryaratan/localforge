@@ -1,0 +1,46 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import JsonFormatterPage from "@/app/(tools)/json-formatter/page";
+import URLParserPage from "@/app/(tools)/url-parser/page";
+import { flushScheduledStorageWrites } from "@/lib/utils";
+
+afterEach(() => {
+  cleanup();
+  flushScheduledStorageWrites();
+  vi.unstubAllGlobals();
+});
+
+it.each([
+  "false",
+  "0",
+  "null",
+  '""',
+])("formats and enables copying the JSON root %s", (value) => {
+  vi.stubGlobal("localStorage", undefined);
+  render(<JsonFormatterPage />);
+  fireEvent.change(screen.getByLabelText("JSON input"), { target: { value } });
+  expect(
+    screen.getByLabelText<HTMLTextAreaElement>("Formatted JSON output").value
+  ).toBe(value);
+  expect(
+    screen.getByLabelText<HTMLButtonElement>("Copy formatted").disabled
+  ).toBe(false);
+});
+
+it("keeps focus and pending rows while editing URL parameters", () => {
+  vi.stubGlobal("localStorage", undefined);
+  render(<URLParserPage />);
+  const url = screen.getByLabelText<HTMLInputElement>("URL input");
+  fireEvent.change(url, { target: { value: "https://example.com/?q=a#hash" } });
+  fireEvent.click(screen.getByLabelText("Add parameter"));
+  const field = screen.getByLabelText("Parameter 1 value");
+  field.focus();
+  fireEvent.change(field, { target: { value: "a b" } });
+  expect(document.activeElement).toBe(field);
+  expect(url.value).toBe("https://example.com/?q=a+b#hash");
+  const key = screen.getByLabelText("Parameter 2 key");
+  fireEvent.change(key, { target: { value: "tag" } });
+  fireEvent.click(screen.getAllByLabelText("Remove parameter")[0]);
+  expect(screen.getByLabelText("Parameter 1 key")).toBe(key);
+  expect(url.value).toBe("https://example.com/?tag=#hash");
+});
