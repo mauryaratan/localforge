@@ -167,9 +167,7 @@ const MAX_UNICODE_CODE_POINT = 0x10_ff_ff;
 // Regex patterns for entity detection (defined at module level for performance)
 const ALPHANUMERIC_REGEX = /^[a-zA-Z0-9]$/;
 const SPECIAL_CHARS_REGEX = /[^\x20-\x7E]|[&<>"']/;
-const NAMED_ENTITY_REGEX = /&[a-zA-Z]+;/g;
-const DECIMAL_ENTITY_REGEX = /&#(\d+);/g;
-const HEX_ENTITY_REGEX = /&#[xX]([0-9a-fA-F]+);/g;
+const ENTITY_REGEX = /&(?:[a-zA-Z]+|#(\d+)|#[xX]([0-9a-fA-F]+));/g;
 const NAMED_ENTITY_TEST_REGEX = /&[a-zA-Z]+;/;
 const DECIMAL_ENTITY_TEST_REGEX = /&#\d+;/;
 const HEX_ENTITY_TEST_REGEX = /&#[xX][0-9a-fA-F]+;/;
@@ -265,30 +263,15 @@ export const decodeHTMLEntities = (text: string): DecodeResult => {
   }
 
   try {
-    let decoded = text;
-
-    // Decode named entities
-    decoded = decoded.replace(NAMED_ENTITY_REGEX, (match) => {
-      const char = namedEntitiesReverse[match];
-      return char === undefined ? match : char;
-    });
-
-    // Decode decimal entities (&#123;)
-    decoded = decoded.replace(DECIMAL_ENTITY_REGEX, (_, dec) => {
-      const codePoint = Number.parseInt(dec, 10);
-      if (!isValidUnicodeScalarValue(codePoint)) {
-        return `&#${dec};`; // Return original if invalid
+    // Decode one layer only. A decoded ampersand may start literal entity text.
+    const decoded = text.replace(ENTITY_REGEX, (match, dec, hex) => {
+      if (!(dec || hex)) {
+        return namedEntitiesReverse[match] ?? match;
       }
-      return String.fromCodePoint(codePoint);
-    });
-
-    // Decode hexadecimal entities (&#x1F4A9; or &#X1F4A9;)
-    decoded = decoded.replace(HEX_ENTITY_REGEX, (_, hex) => {
-      const codePoint = Number.parseInt(hex, 16);
-      if (!isValidUnicodeScalarValue(codePoint)) {
-        return `&#x${hex};`; // Return original if invalid
-      }
-      return String.fromCodePoint(codePoint);
+      const codePoint = Number.parseInt(hex ?? dec, hex ? 16 : 10);
+      return isValidUnicodeScalarValue(codePoint)
+        ? String.fromCodePoint(codePoint)
+        : match;
     });
 
     return { decoded, isValid: true };

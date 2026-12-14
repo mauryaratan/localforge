@@ -184,6 +184,7 @@ describe("decodeBase64 - URL-Safe Mode", () => {
 
 describe("encode/decode roundtrip", () => {
   const testCases = [
+    "\uFEFFtext",
     "Hello, World!",
     "Man",
     "café résumé naïve",

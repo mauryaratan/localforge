@@ -9,6 +9,16 @@ import {
   findEntities,
 } from "@/lib/html-entities";
 
+it("decodes only one layer of escaped entities", () => {
+  const value = "&#65; &#x42; &lt;";
+  const encoded = encodeHTMLEntities(value, {
+    mode: "named",
+    encodeAll: false,
+  });
+  expect(decodeHTMLEntities(encoded.encoded).decoded).toBe(value);
+  expect(decodeHTMLEntities("&#38;#x41;").decoded).toBe("&#x41;");
+});
+
 describe("encodeHTMLEntities", () => {
   describe("named mode", () => {
     it("should encode ampersand as &amp;", () => {

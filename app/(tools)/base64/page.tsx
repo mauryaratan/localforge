@@ -78,6 +78,7 @@ const Base64Page = () => {
         setPlainText(result.data);
         setError(null);
       } else {
+        setPlainText("");
         setError(result.error || "Decoding failed");
       }
     }
@@ -103,6 +104,7 @@ const Base64Page = () => {
       setPlainText(result.data);
       setError(null);
     } else {
+      setPlainText("");
       setError(result.error || "Invalid Base64");
     }
   };

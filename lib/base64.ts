@@ -83,7 +83,7 @@ export const decodeBase64 = (
     // Decode Base64 to binary string, then to UTF-8
     const binaryString = atob(base64);
     const bytes = Uint8Array.from(binaryString, (char) => char.charCodeAt(0));
-    const decoded = new TextDecoder("utf-8").decode(bytes);
+    const decoded = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
 
     return { success: true, data: decoded };
   } catch {
