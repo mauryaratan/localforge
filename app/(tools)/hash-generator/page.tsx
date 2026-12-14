@@ -2,7 +2,7 @@
 
 import { Copy01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -37,15 +37,14 @@ const EXAMPLE_STRINGS = [
 
 const HashGeneratorPage = () => {
   const [input, setInput] = useState("");
-  const [hashes, setHashes] = useState<AllHashesResult>({
-    md5: "",
-    sha1: "",
-    sha256: "",
-    sha384: "",
-    sha512: "",
-  });
+  const [result, setResult] = useState<{
+    text: string;
+    hashes: AllHashesResult;
+  } | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
-  const [isCalculating, setIsCalculating] = useState(false);
+  const [hashEmpty, setHashEmpty] = useState(false);
+  const text = input || (hashEmpty ? "" : null);
+  const hashes = result?.text === text ? result.hashes : null;
 
   useEffect(() => {
     setInput(getStorageValue(STORAGE_KEY));
@@ -59,37 +58,31 @@ const HashGeneratorPage = () => {
     scheduleStorageValue(STORAGE_KEY, input);
   }, [input, isHydrated]);
 
-  const calculateHashes = useCallback(async (text: string) => {
-    if (!text) {
-      setHashes({
-        md5: "",
-        sha1: "",
-        sha256: "",
-        sha384: "",
-        sha512: "",
-      });
-      return;
-    }
-
-    setIsCalculating(true);
-    try {
-      const result = await generateAllHashes(text);
-      setHashes(result);
-    } catch {
-      toast.error("Failed to generate hashes");
-    } finally {
-      setIsCalculating(false);
-    }
-  }, []);
-
   useEffect(() => {
-    if (!isHydrated) {
+    if (text === null) {
+      setResult(null);
       return;
     }
-    calculateHashes(input);
-  }, [input, isHydrated, calculateHashes]);
+    let cancelled = false;
+    generateAllHashes(text).then(
+      (next) => {
+        if (!cancelled) {
+          setResult({ text, hashes: next });
+        }
+      },
+      () => {
+        if (!cancelled) {
+          toast.error("Failed to generate hashes");
+        }
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [text]);
 
   const handleInputChange = (value: string) => {
+    setHashEmpty(false);
     setInput(value);
   };
 
@@ -107,7 +100,7 @@ const HashGeneratorPage = () => {
   };
 
   const handleCopyAll = async () => {
-    if (!input) {
+    if (!hashes) {
       return;
     }
 
@@ -125,22 +118,15 @@ SHA-512: ${hashes.sha512}`;
     }
   };
 
-  const handleClear = () => {
-    setInput("");
-    setHashes({
-      md5: "",
-      sha1: "",
-      sha256: "",
-      sha384: "",
-      sha512: "",
-    });
-  };
-
   const handleExampleClick = (value: string) => {
+    setHashEmpty(value === "");
     setInput(value);
   };
 
   const getHashByAlgorithm = (algorithm: HashAlgorithm): string => {
+    if (!hashes) {
+      return "";
+    }
     const map: Record<HashAlgorithm, string> = {
       MD5: hashes.md5,
       "SHA-1": hashes.sha1,
@@ -175,11 +161,11 @@ SHA-512: ${hashes.sha512}`;
             <div className="flex items-center justify-between">
               <CardTitle>Input Text</CardTitle>
               <div className="flex items-center gap-2">
-                {input && (
+                {text !== null && (
                   <Button
                     aria-label="Clear input"
                     className="cursor-pointer"
-                    onClick={handleClear}
+                    onClick={() => handleInputChange("")}
                     size="xs"
                     tabIndex={0}
                     variant="ghost"
@@ -222,7 +208,7 @@ SHA-512: ${hashes.sha512}`;
           <CardHeader className="border-b">
             <div className="flex items-center justify-between">
               <CardTitle>Generated Hashes</CardTitle>
-              {input && (
+              {hashes && (
                 <Button
                   aria-label="Copy all hashes"
                   className="cursor-pointer"
@@ -270,11 +256,7 @@ SHA-512: ${hashes.sha512}`;
                         <HugeiconsIcon icon={Copy01Icon} size={14} />
                       </Button>
                     </div>
-                    <div
-                      className={`break-all rounded-md border bg-muted/30 px-3 py-2 font-mono text-xs ${
-                        isCalculating ? "opacity-50" : ""
-                      }`}
-                    >
+                    <div className="break-all rounded-md border bg-muted/30 px-3 py-2 font-mono text-xs">
                       {hash || (
                         <span className="text-muted-foreground">
                           Enter text to generate hash

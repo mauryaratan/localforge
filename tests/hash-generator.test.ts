@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
   generateAllHashes,
@@ -7,10 +8,10 @@ import {
 } from "@/lib/hash-generator";
 
 describe("generateHash - MD5", () => {
-  it("should return empty string for empty input", async () => {
+  it("hashes zero bytes", async () => {
     const result = await generateHash("", "MD5");
     expect(result.success).toBe(true);
-    expect(result.hash).toBe("");
+    expect(result.hash).toBe(createHash("md5").digest("hex"));
   });
 
   it("should hash 'hello' correctly", async () => {
@@ -44,10 +45,10 @@ describe("generateHash - MD5", () => {
 });
 
 describe("generateHash - SHA-1", () => {
-  it("should return empty string for empty input", async () => {
+  it("hashes zero bytes", async () => {
     const result = await generateHash("", "SHA-1");
     expect(result.success).toBe(true);
-    expect(result.hash).toBe("");
+    expect(result.hash).toBe(createHash("sha1").digest("hex"));
   });
 
   it("should hash 'hello' correctly", async () => {
@@ -63,10 +64,10 @@ describe("generateHash - SHA-1", () => {
 });
 
 describe("generateHash - SHA-256", () => {
-  it("should return empty string for empty input", async () => {
+  it("hashes zero bytes", async () => {
     const result = await generateHash("", "SHA-256");
     expect(result.success).toBe(true);
-    expect(result.hash).toBe("");
+    expect(result.hash).toBe(createHash("sha256").digest("hex"));
   });
 
   it("should hash 'hello' correctly", async () => {
@@ -96,10 +97,10 @@ describe("generateHash - SHA-256", () => {
 });
 
 describe("generateHash - SHA-384", () => {
-  it("should return empty string for empty input", async () => {
+  it("hashes zero bytes", async () => {
     const result = await generateHash("", "SHA-384");
     expect(result.success).toBe(true);
-    expect(result.hash).toBe("");
+    expect(result.hash).toBe(createHash("sha384").digest("hex"));
   });
 
   it("should hash 'hello' correctly", async () => {
@@ -117,10 +118,10 @@ describe("generateHash - SHA-384", () => {
 });
 
 describe("generateHash - SHA-512", () => {
-  it("should return empty string for empty input", async () => {
+  it("hashes zero bytes", async () => {
     const result = await generateHash("", "SHA-512");
     expect(result.success).toBe(true);
-    expect(result.hash).toBe("");
+    expect(result.hash).toBe(createHash("sha512").digest("hex"));
   });
 
   it("should hash 'hello' correctly", async () => {
@@ -138,13 +139,11 @@ describe("generateHash - SHA-512", () => {
 });
 
 describe("generateAllHashes", () => {
-  it("should return all empty hashes for empty input", async () => {
+  it("returns the standard digests for empty text", async () => {
     const result = await generateAllHashes("");
-    expect(result.md5).toBe("");
-    expect(result.sha1).toBe("");
-    expect(result.sha256).toBe("");
-    expect(result.sha384).toBe("");
-    expect(result.sha512).toBe("");
+    for (const [algorithm, digest] of Object.entries(result)) {
+      expect(digest).toBe(createHash(algorithm).digest("hex"));
+    }
   });
 
   it("should generate all hashes for 'hello'", async () => {

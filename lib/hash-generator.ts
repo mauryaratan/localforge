@@ -136,10 +136,6 @@ export const generateHash = async (
   input: string,
   algorithm: HashAlgorithm
 ): Promise<HashResult> => {
-  if (!input) {
-    return { success: true, hash: "" };
-  }
-
   try {
     let hash: string;
 
@@ -165,16 +161,6 @@ export const generateHash = async (
 export const generateAllHashes = async (
   input: string
 ): Promise<AllHashesResult> => {
-  if (!input) {
-    return {
-      md5: "",
-      sha1: "",
-      sha256: "",
-      sha384: "",
-      sha512: "",
-    };
-  }
-
   const [sha1, sha256, sha384, sha512] = await Promise.all([
     cryptoHash(input, "SHA-1"),
     cryptoHash(input, "SHA-256"),
