@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import JsonCsvPage from "@/app/(tools)/json-csv/page";
 import JsonFormatterPage from "@/app/(tools)/json-formatter/page";
 import URLParserPage from "@/app/(tools)/url-parser/page";
 import { flushScheduledStorageWrites } from "@/lib/utils";
@@ -25,6 +26,23 @@ it.each([
   expect(
     screen.getByLabelText<HTMLButtonElement>("Copy formatted").disabled
   ).toBe(false);
+});
+
+it("shows conversion errors and preserves unconverted input when switching modes", () => {
+  vi.stubGlobal("localStorage", undefined);
+  render(<JsonCsvPage />);
+  const input = "a,a\n1,2";
+  fireEvent.change(screen.getByLabelText("JSON input"), {
+    target: { value: input },
+  });
+  fireEvent.click(screen.getByText("CSV → JSON"));
+  expect(screen.getByLabelText<HTMLTextAreaElement>("CSV input").value).toBe(
+    input
+  );
+  expect(
+    screen.getByText("CSV column names must be unique.", { exact: false })
+  ).toBeTruthy();
+  expect(screen.queryByText("Valid CSV")).toBeNull();
 });
 
 it("keeps focus and pending rows while editing URL parameters", () => {

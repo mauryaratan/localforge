@@ -320,6 +320,37 @@ describe("csvToJson", () => {
     expect(parsed[0].tags).toEqual(["a", "b", "c"]);
   });
 
+  it("keeps zero-padded codes and large IDs intact", () => {
+    const result = csvToJson("zip,id,value\n00123,9007199254740993,1e999");
+    expect(JSON.parse(result.output)).toEqual([
+      { zip: "00123", id: "9007199254740993", value: "1e999" },
+    ]);
+  });
+
+  it("preserves explicit empty records and leading tabs in headerless data", () => {
+    const csv = "\tB\n\n\t\nC\t";
+    const result = csvToJson(csv, { delimiter: "\t", hasHeader: false });
+    expect(JSON.parse(result.output)).toEqual([
+      { column1: "", column2: "B" },
+      { column1: "", column2: "" },
+      { column1: "C", column2: "" },
+    ]);
+    expect(getCsvStats(csv, "\t")).toEqual({ columns: 2, rows: 3 });
+  });
+
+  it("does not silently overwrite duplicate headers or drop extra cells", () => {
+    expect(csvToJson("a,a\n1,2").success).toBe(false);
+    expect(csvToJson("a,b\n1,2,3").success).toBe(false);
+  });
+
+  it("round-trips ordinary column names that overlap object properties", () => {
+    const csv = "__proto__,constructor\nfirst,second";
+    expect(jsonToCsv(csvToJson(csv).output).output).toBe(csv);
+    expect(
+      jsonToCsv('[{"toString":"ok"},{"a":2}]', { flattenNested: false }).output
+    ).toBe("toString,a\nok,\n,2");
+  });
+
   it("should skip empty lines", () => {
     const csv = "name,age\nJohn,30\n\nJane,25\n";
     const result = csvToJson(csv);

@@ -39,8 +39,6 @@ import {
   getCsvStats,
   getJsonArrayStats,
   jsonToCsv,
-  validateCsv,
-  validateJson,
 } from "@/lib/json-csv";
 import { getStorageValue, scheduleStorageValue } from "@/lib/utils";
 
@@ -67,24 +65,24 @@ const getDelimiterLabel = (delimiter: string) => {
 const JsonCsvPage = () => {
   const [mode, setMode] = useState<ConversionMode>("json-to-csv");
   const [input, setInput] = useState("");
-  const [output, setOutput] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const { copied, handleCopy } = useCopiedState();
   const [isHydrated, setIsHydrated] = useState(false);
 
   // Options for JSON to CSV
-  const [delimiter, setDelimiter] = useState(",");
+  const [selectedDelimiter, setSelectedDelimiter] = useState<string | null>(
+    null
+  );
   const [includeHeader, setIncludeHeader] = useState(true);
   const [flattenNested, setFlattenNested] = useState(true);
 
   // Options for CSV to JSON
   const [hasHeader, setHasHeader] = useState(true);
 
-  // Stats
-  const [rowCount, setRowCount] = useState<number | undefined>();
-  const [columnCount, setColumnCount] = useState<number | undefined>();
-
   const isJsonMode = mode === "json-to-csv";
+  const delimiter = useMemo(
+    () => selectedDelimiter ?? (isJsonMode ? "," : detectDelimiter(input)),
+    [input, isJsonMode, selectedDelimiter]
+  );
 
   // Load from localStorage on mount
   useEffect(() => {
@@ -109,66 +107,24 @@ const JsonCsvPage = () => {
     scheduleStorageValue(STORAGE_KEY_MODE, mode);
   }, [input, mode, isHydrated]);
 
-  // Convert when input or options change
-  useEffect(() => {
+  const result = useMemo(() => {
     if (!input.trim()) {
-      setOutput("");
-      setError(null);
-      setRowCount(undefined);
-      setColumnCount(undefined);
-      return;
+      return null;
     }
-
-    if (isJsonMode) {
-      const result = jsonToCsv(input, {
-        delimiter,
-        includeHeader,
-        flattenNested,
-      });
-      if (result.success) {
-        setOutput(result.output);
-        setError(null);
-        setRowCount(result.rowCount);
-        setColumnCount(result.columnCount);
-      } else {
-        setOutput("");
-        setError(result.error || "Conversion failed");
-        setRowCount(undefined);
-        setColumnCount(undefined);
-      }
-    } else {
-      const result = csvToJson(input, {
-        delimiter,
-        hasHeader,
-      });
-      if (result.success) {
-        setOutput(result.output);
-        setError(null);
-        setRowCount(result.rowCount);
-        setColumnCount(result.columnCount);
-      } else {
-        setOutput("");
-        setError(result.error || "Conversion failed");
-        setRowCount(undefined);
-        setColumnCount(undefined);
-      }
-    }
+    return isJsonMode
+      ? jsonToCsv(input, { delimiter, includeHeader, flattenNested })
+      : csvToJson(input, { delimiter, hasHeader });
   }, [input, isJsonMode, delimiter, includeHeader, flattenNested, hasHeader]);
-
-  // Auto-detect delimiter when CSV input changes
-  useEffect(() => {
-    if (!isJsonMode && input.trim()) {
-      const detected = detectDelimiter(input);
-      setDelimiter(detected);
-    }
-  }, [input, isJsonMode]);
+  const {
+    output = "",
+    error,
+    rowCount,
+    columnCount,
+    success: isValidInput,
+  } = result ?? {};
 
   const handleClearInput = useCallback(() => {
     setInput("");
-    setOutput("");
-    setError(null);
-    setRowCount(undefined);
-    setColumnCount(undefined);
   }, []);
 
   const handleModeChange = useCallback(
@@ -180,15 +136,20 @@ const JsonCsvPage = () => {
       // Use the current output as the new input (reverse conversion)
       if (output) {
         setInput(output);
-      } else {
-        setInput("");
+        if (newMode === "csv-to-json") {
+          setHasHeader(includeHeader);
+        } else {
+          setIncludeHeader(hasHeader);
+          setSelectedDelimiter(delimiter);
+        }
       }
       setMode(newMode);
     },
-    [mode, output]
+    [mode, output, delimiter, hasHeader, includeHeader]
   );
 
   const handleLoadExample = useCallback((example: string) => {
+    setSelectedDelimiter(null);
     setInput(example);
   }, []);
 
@@ -209,15 +170,6 @@ const JsonCsvPage = () => {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }, [output, isJsonMode]);
-
-  const isValidInput = useMemo(() => {
-    if (!input.trim()) {
-      return null;
-    }
-    return isJsonMode
-      ? validateJson(input).isValid
-      : validateCsv(input).isValid;
-  }, [input, isJsonMode]);
 
   const inputStats = useMemo(() => {
     if (!(input.trim() && isValidInput)) {
@@ -284,16 +236,25 @@ const JsonCsvPage = () => {
                   Delimiter
                 </FieldLabel>
                 <Select
-                  onValueChange={(v) => v && setDelimiter(v)}
-                  value={delimiter}
+                  onValueChange={(v) =>
+                    setSelectedDelimiter(v === "auto" ? null : v)
+                  }
+                  value={isJsonMode ? delimiter : (selectedDelimiter ?? "auto")}
                 >
                   <SelectTrigger
                     className="h-8 w-[130px] cursor-pointer"
                     id="delimiter"
                   >
-                    <SelectValue />
+                    <SelectValue>
+                      {isJsonMode || selectedDelimiter
+                        ? getDelimiterLabel(delimiter)
+                        : "Auto-detect"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
+                    {!isJsonMode && (
+                      <SelectItem value="auto">Auto-detect</SelectItem>
+                    )}
                     {delimiterOptions.map((opt) => (
                       <SelectItem
                         className="cursor-pointer"
@@ -540,7 +501,9 @@ const JsonCsvPage = () => {
                   </>
                 ) : (
                   <>
-                    <p>• Delimiter is auto-detected from the first line</p>
+                    <p>
+                      • Auto-detect uses the first row to select a delimiter
+                    </p>
                     <p>• Quoted values preserve commas and newlines</p>
                     <p>• Numbers and booleans are parsed automatically</p>
                     <p>• JSON arrays/objects in cells are parsed back</p>

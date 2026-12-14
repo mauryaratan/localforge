@@ -76,7 +76,7 @@ const flattenObject = (
   obj: Record<string, unknown>,
   prefix = ""
 ): Record<string, unknown> => {
-  const result: Record<string, unknown> = {};
+  const result: Record<string, unknown> = Object.create(null);
 
   for (const key of Object.keys(obj)) {
     const value = obj[key];
@@ -201,7 +201,7 @@ export function* readCsvRows(
 }
 
 const parseCsvRows = (csvString: string, delimiter: string): string[][] =>
-  Array.from(readCsvRows(csvString, delimiter));
+  Array.from(readCsvRows(csvString, delimiter, { skipBlankLines: true }));
 
 /**
  * Converts JSON array of objects to CSV
@@ -278,7 +278,10 @@ export const jsonToCsv = (
     // Add data rows
     for (const item of flattenedItems) {
       const row = headers.map((header) =>
-        escapeCsvValue(item[header], opts.delimiter)
+        escapeCsvValue(
+          Object.hasOwn(item, header) ? item[header] : undefined,
+          opts.delimiter
+        )
       );
       rows.push(row.join(opts.delimiter));
     }
@@ -310,7 +313,7 @@ export const csvToJson = (
   }
 
   try {
-    const rows = parseCsvRows(csvString.trim(), opts.delimiter);
+    const rows = parseCsvRows(csvString, opts.delimiter);
 
     if (rows.length === 0) {
       return { success: false, output: "", error: "CSV is empty" };
@@ -327,7 +330,15 @@ export const csvToJson = (
           error: "CSV must have at least a header row and one data row",
         };
       }
-      headers = rows[0];
+      headers = rows[0].map((header) => header.trim());
+      if (new Set(headers).size !== headers.length) {
+        return {
+          success: false,
+          output: "",
+          error:
+            "CSV column names must be unique. Rename duplicate headers or disable the header row.",
+        };
+      }
       dataStartIndex = 1;
     } else {
       // Generate column names
@@ -340,14 +351,18 @@ export const csvToJson = (
 
     for (let i = dataStartIndex; i < rows.length; i++) {
       const values = rows[i];
-      if (values.every((value) => !value.trim())) {
-        continue; // Skip empty lines
+      if (values.length > headers.length) {
+        return {
+          success: false,
+          output: "",
+          error: `CSV record ${i + 1} has more fields than the first record.`,
+        };
       }
 
-      const obj: Record<string, unknown> = {};
+      const obj: Record<string, unknown> = Object.create(null);
 
       for (let j = 0; j < headers.length; j++) {
-        const header = headers[j].trim();
+        const header = headers[j];
         const value = values[j]?.trim() ?? "";
 
         // Try to parse as number or boolean
@@ -369,9 +384,8 @@ export const csvToJson = (
   }
 };
 
-/**
- * Attempts to parse a string value into appropriate type
- */
+const DECIMAL_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[Ee][+-]?\d+)?$/;
+
 const parseValue = (value: string): unknown => {
   if (value === "") {
     return "";
@@ -390,10 +404,15 @@ const parseValue = (value: string): unknown => {
     return null;
   }
 
-  // Check for number
-  const num = Number(value);
-  if (!Number.isNaN(num) && value.trim() !== "") {
-    return num;
+  // Do not round large identifiers or discard leading zeros.
+  if (DECIMAL_NUMBER.test(value)) {
+    const num = Number(value);
+    if (
+      Number.isFinite(num) &&
+      (!Number.isInteger(num) || Number.isSafeInteger(num))
+    ) {
+      return num;
+    }
   }
 
   // Try to parse as JSON (for arrays or objects)
@@ -444,11 +463,11 @@ export const getCsvStats = (
     return null;
   }
 
-  const rows = parseCsvRows(csvString.trim(), delimiter);
+  const rows = parseCsvRows(csvString, delimiter);
   const firstLine = rows[0];
 
   return {
-    rows: rows.filter((row) => row.some((value) => value.trim())).length,
+    rows: rows.length,
     columns: firstLine.length,
   };
 };
